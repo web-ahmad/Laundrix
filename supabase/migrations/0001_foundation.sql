@@ -110,6 +110,11 @@ begin
 
     foreach col in array array['business_id','branch_id']
     loop
+      -- branches table ka apna branch_id nahi hota.
+      if t = 'branches' and col = 'branch_id' then
+        continue;
+      end if;
+
       select data_type into coltype
       from information_schema.columns
       where table_schema = 'public' and table_name = t and column_name = col;
@@ -125,12 +130,23 @@ begin
                     else '00000000-0000-0000-0000-000000000101'::uuid end;
 
       if coltype <> 'uuid' then
-        -- text column: purani values ko default uuid se replace kar ke type badlo
+        -- Purana DEFAULT (jaise 'biz_1') text hai; Postgres us ko khud uuid
+        -- mein cast nahi kar sakta, is liye type badalne se pehle hata dete hain.
+        execute format('alter table public.%I alter column %I drop default', t, col);
+
+        -- Jo values uuid nahi lagtin ('biz_1', 'br_1') unhein default uuid se
+        -- badal do. null ki jagah asal value is liye ke column NOT NULL ho
+        -- sakta hai — tab null set karna fail kar deta.
         execute format(
-          'update public.%I set %I = null where %I !~ ''^[0-9a-fA-F-]{36}$''', t, col, col);
+          'update public.%I set %I = %L where %I is null or %I !~ ''^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$''',
+          t, col, default_id::text, col, col);
+
         execute format(
           'alter table public.%I alter column %I type uuid using %I::uuid', t, col, col);
       end if;
+
+      -- Column pehle se uuid ho magar default text chhod gaya ho — wo bhi saaf.
+      execute format('alter table public.%I alter column %I drop default', t, col);
 
       -- khali values ko default pe set kar do
       execute format('update public.%I set %I = %L where %I is null', t, col, default_id, col);
