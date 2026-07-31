@@ -1,0 +1,427 @@
+// lib/features/orders/presentation/screens/order_detail_screen.dart
+
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/lp_button.dart';
+import '../../../../shared/widgets/lp_order_status_badge.dart';
+import '../../../orders/presentation/providers/order_provider.dart';
+import '../../domain/entities/order_entity.dart';
+
+class OrderDetailScreen extends ConsumerWidget {
+  final String orderId;
+
+  const OrderDetailScreen({super.key, required this.orderId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final order = ref.watch(orderListProvider.notifier).getById(orderId);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (order == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Order Not Found')),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline_rounded,
+                  color: AppColors.error, size: 48),
+              const SizedBox(height: 16),
+              Text('Order could not be found.',
+                  style: AppTextStyles.bodyMedium),
+              const SizedBox(height: 24),
+              LPButton(label: 'Go Back', onPressed: () => context.pop()),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: isDark ? AppColors.bgDark : const Color(0xFFF0F4F8), // Slightly darker bg for receipt contrast
+      appBar: AppBar(
+        title: Text('Order ${order.orderNumber}'),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share_rounded),
+            onPressed: () async {
+              final itemsList = order.garments.map((g) => '- ${g.quantity}x ${g.category} (${g.serviceType})').join('\n');
+              final text = 'Hello ${order.customerName},\n\nYour LaundryPro order #${order.orderNumber} is currently ${order.status.label}.\n\nOrder Details:\n$itemsList\n\nTotal: Rs. ${order.totalAmount}\n\nThank you for choosing us!';
+              final phone = order.customerPhone != null ? order.customerPhone!.replaceAll(RegExp(r'\D'), '') : '';
+              final url = Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent(text)}');
+              try {
+                await launchUrl(url, mode: LaunchMode.externalApplication);
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Could not open WhatsApp')),
+                  );
+                }
+              }
+            },
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: _ReceiptCard(order: order, isDark: isDark),
+                ),
+              ),
+            ),
+          ),
+          // Bottom Actions
+          Container(
+            padding: EdgeInsets.fromLTRB(
+                20, 16, 20, MediaQuery.of(context).padding.bottom + 16),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+              border: Border(
+                  top: BorderSide(
+                      color: isDark ? AppColors.borderDark : AppColors.borderLight)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: LPButton(
+                    label: 'Print Thermal',
+                    prefixIcon: Icons.print_rounded,
+                    backgroundColor: isDark ? AppColors.surfaceDark2 : AppColors.surfaceLight2,
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Printing to thermal printer...')),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: LPButton(
+                    label: 'Update Status',
+                    prefixIcon: Icons.edit_note_rounded,
+                    onPressed: () => _showStatusUpdateDialog(context, ref, order),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showStatusUpdateDialog(BuildContext context, WidgetRef ref, OrderEntity order) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Update Status', style: AppTextStyles.titleLarge),
+              const SizedBox(height: 20),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: OrderStatus.values.map((s) {
+                  final isCurrent = order.status == s;
+                  return GestureDetector(
+                    onTap: () async {
+                      if (!isCurrent) {
+                        await ref.read(orderListProvider.notifier).updateStatus(order.id, s);
+                      }
+                      if (context.mounted) Navigator.pop(ctx);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: isCurrent ? AppColors.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isCurrent ? AppColors.primary : (isDark ? AppColors.borderDark : AppColors.borderLight),
+                        ),
+                      ),
+                      child: Text(
+                        s.label,
+                        style: AppTextStyles.labelMedium.copyWith(
+                          color: isCurrent ? Colors.white : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ReceiptCard extends StatelessWidget {
+  final OrderEntity order;
+  final bool isDark;
+
+  const _ReceiptCard({required this.order, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.surfaceDark : Colors.white,
+        borderRadius: BorderRadius.circular(8), // Thermal receipts usually have straight or slightly rounded edges
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Zig-zag top edge simulation (optional, just using padding for now)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                // Store Info
+                const Icon(Icons.local_laundry_service_rounded,
+                    size: 40, color: AppColors.primary),
+                const SizedBox(height: 12),
+                Text('LAUNDRYPRO AI',
+                    style: AppTextStyles.headlineSmall.copyWith(
+                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                      letterSpacing: 2,
+                      fontWeight: FontWeight.w800,
+                    )),
+                const SizedBox(height: 4),
+                Text('123 Clean Street, Laundry City\nPhone: (555) 123-4567',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                    )),
+                
+                const SizedBox(height: 24),
+                _dashedLine(isDark),
+                const SizedBox(height: 24),
+
+                // Order Info
+                _receiptRow('ORDER NO', order.orderNumber, isDark, boldValue: true),
+                _receiptRow('DATE', DateFormat('dd/MM/yyyy HH:mm').format(order.createdAt), isDark),
+                _receiptRow('CUSTOMER', order.customerName ?? 'Guest', isDark),
+                _receiptRow('PHONE', order.customerPhone ?? '—', isDark),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('STATUS', style: AppTextStyles.bodySmall.copyWith(
+                      color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                    )),
+                    LPOrderStatusBadge(status: order.status.key),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                
+                // AI Delivery Estimate Badge
+                if (order.status != OrderStatus.delivered)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.memberGold.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.memberGold.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.auto_awesome_rounded, color: AppColors.memberGold, size: 16),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'AI Estimate: Completes today at 6:00 PM',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.memberGold,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                const SizedBox(height: 24),
+                _dashedLine(isDark),
+                const SizedBox(height: 24),
+
+                // Items Header
+                Row(
+                  children: [
+                    Expanded(flex: 3, child: Text('ITEM', style: AppTextStyles.labelSmall.copyWith(color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight))),
+                    Expanded(flex: 1, child: Text('QTY', textAlign: TextAlign.center, style: AppTextStyles.labelSmall.copyWith(color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight))),
+                    Expanded(flex: 2, child: Text('PRICE', textAlign: TextAlign.right, style: AppTextStyles.labelSmall.copyWith(color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight))),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // Items
+                ...order.garments.map((g) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(g.category, style: AppTextStyles.bodyMedium.copyWith(
+                              color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                              fontWeight: FontWeight.w600,
+                            )),
+                            Text(g.serviceType, style: AppTextStyles.bodySmall.copyWith(
+                              color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                              fontSize: 10,
+                            )),
+                            if (g.hasDamage)
+                              Text('Note: ${g.damageNotes}', style: AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.error,
+                                fontSize: 10,
+                              )),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        flex: 1,
+                        child: Text('${g.quantity}', textAlign: TextAlign.center, style: AppTextStyles.bodyMedium.copyWith(
+                          color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                        )),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(g.totalPrice.toStringAsFixed(0), textAlign: TextAlign.right, style: AppTextStyles.bodyMedium.copyWith(
+                          color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                        )),
+                      ),
+                    ],
+                  ),
+                )),
+
+                const SizedBox(height: 16),
+                _dashedLine(isDark),
+                const SizedBox(height: 16),
+
+                // Totals
+                _receiptRow('SUBTOTAL', order.subtotal.toStringAsFixed(0), isDark),
+                if (order.discount > 0)
+                  _receiptRow('DISCOUNT', '-${order.discount.toStringAsFixed(0)}', isDark),
+                if (order.tax > 0)
+                  _receiptRow('TAX', order.tax.toStringAsFixed(0), isDark),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('TOTAL', style: AppTextStyles.titleMedium.copyWith(
+                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                    )),
+                    Text('Rs. ${order.totalAmount.toStringAsFixed(0)}', style: AppTextStyles.headlineSmall.copyWith(
+                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                    )),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                _receiptRow('PAID', order.paidAmount.toStringAsFixed(0), isDark),
+                _receiptRow('BALANCE', order.outstandingAmount.toStringAsFixed(0), isDark, boldValue: true),
+
+                const SizedBox(height: 24),
+                _dashedLine(isDark),
+                const SizedBox(height: 24),
+
+                // QR Code
+                if (order.qrCode != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    color: Colors.white,
+                    child: QrImageView(
+                      data: order.qrCode!,
+                      version: QrVersions.auto,
+                      size: 120,
+                      gapless: false,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('Scan to track order', style: AppTextStyles.bodySmall.copyWith(
+                    color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                  )),
+                ],
+                
+                const SizedBox(height: 24),
+                Text('Thank you for choosing LaundryPro AI!', textAlign: TextAlign.center, style: AppTextStyles.bodyMedium.copyWith(
+                  color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                  fontWeight: FontWeight.w600,
+                )),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.1);
+  }
+
+  Widget _receiptRow(String label, String value, bool isDark, {bool boldValue = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: AppTextStyles.bodySmall.copyWith(
+            color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+          )),
+          Text(value, style: AppTextStyles.bodyMedium.copyWith(
+            color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+            fontWeight: boldValue ? FontWeight.w700 : FontWeight.w500,
+          )),
+        ],
+      ),
+    );
+  }
+
+  Widget _dashedLine(bool isDark) {
+    return Row(
+      children: List.generate(
+        40,
+        (index) => Expanded(
+          child: Container(
+            color: index % 2 == 0 
+                ? Colors.transparent 
+                : (isDark ? AppColors.borderDark : AppColors.borderLight),
+            height: 1,
+          ),
+        ),
+      ),
+    );
+  }
+}
