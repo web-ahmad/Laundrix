@@ -308,32 +308,42 @@ create policy users_delete on public.users for delete to authenticated
 do $$
 declare
   t             text;
+  has_branch    boolean;
   branch_scoped boolean;
+  using_expr    text;
 begin
   foreach t in array array['orders','customers','services','inventory','expenses','employees','branches']
   loop
     if to_regclass('public.' || t) is null then continue; end if;
 
-    -- orders aur inventory branch-wise alag hone chahiye;
-    -- customers/services business-wide shared hain.
-    branch_scoped := t in ('orders', 'inventory', 'expenses');
+    -- Har table pe branch_id nahi hota (jaise branches khud), is liye policy
+    -- likhne se pehle column ki mojoodgi check karte hain.
+    select exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t and column_name = 'branch_id'
+    ) into has_branch;
+
+    -- orders / inventory / expenses branch-wise alag hone chahiye;
+    -- customers / services / branches business-wide shared hain.
+    branch_scoped := has_branch and t in ('orders', 'inventory', 'expenses');
+
+    if branch_scoped then
+      using_expr := 'business_id = public.current_business_id() and ('
+        || ' public.can_see_whole_business()'
+        || ' or branch_id is null'
+        || ' or branch_id = public.current_branch_id()'
+        || ')';
+    else
+      using_expr := 'business_id = public.current_business_id()';
+    end if;
 
     execute format('alter table public.%I enable row level security', t);
-
     execute format('drop policy if exists %I on public.%I', t || '_rw', t);
-    execute format($f$
-      create policy %I on public.%I for all to authenticated
-      using (
-        business_id = public.current_business_id()
-        and (
-          %s
-          or public.can_see_whole_business()
-          or branch_id is null
-          or branch_id = public.current_branch_id()
-        )
-      )
-      with check (business_id = public.current_business_id())
-    $f$, t || '_rw', t, case when branch_scoped then 'false' else 'true' end);
+    execute format(
+      'create policy %I on public.%I for all to authenticated
+         using (%s)
+         with check (business_id = public.current_business_id())',
+      t || '_rw', t, using_expr);
   end loop;
 end $$;
 
