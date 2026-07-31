@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 
@@ -66,8 +67,20 @@ class EmployeeListNotifier extends StateNotifier<EmployeeListState> {
   Future<String?> addEmployee(UserEntity employee, String password) async {
     state = state.copyWith(isLoading: true);
     try {
-      // 1. Create Supabase Auth user
-      final authResponse = await _client.auth.signUp(
+      // 1. Create Supabase Auth user.
+      //    Alag client is liye ke main client pe signUp karne se session
+      //    switch ho jata tha — yaani employee add karte hi owner khud
+      //    logout ho kar naye employee ke taur pe login ho jata tha.
+      final signUpClient = SupabaseClient(
+        AppConstants.supabaseUrl,
+        AppConstants.supabaseAnonKey,
+        authOptions: const AuthClientOptions(
+          autoRefreshToken: false,
+          authFlowType: AuthFlowType.implicit,
+        ),
+      );
+
+      final authResponse = await signUpClient.auth.signUp(
         email: employee.email,
         password: password,
       );
