@@ -40,6 +40,8 @@ import '../../features/orders/presentation/screens/order_rating_screen.dart';
 import '../../features/finance/presentation/screens/payment_history_screen.dart';
 import '../../features/inventory/presentation/screens/inventory_screen.dart';
 import '../../features/inventory/presentation/screens/add_inventory_item_screen.dart';
+import '../../features/inventory/presentation/screens/supplier_list_screen.dart';
+import '../../features/inventory/presentation/screens/purchase_order_screen.dart';
 import '../../features/finance/presentation/screens/finance_screen.dart';
 import '../../features/finance/presentation/screens/add_expense_screen.dart';
 import '../../features/finance/presentation/screens/payment_method_screen.dart';
@@ -102,6 +104,8 @@ class AppRoutes {
   static const String addBranch = '/branches/add';
   static const String inventory = '/inventory';
   static const String addInventory = '/inventory/add';
+  static const String suppliers = '/suppliers';
+  static const String purchaseOrders = '/purchase-orders';
   static const String finance = '/finance';
   static const String addExpense = '/finance/add-expense';
   static const String aiInsights = '/ai-insights';
@@ -142,6 +146,8 @@ const List<String> _managementOnlyRoutes = [
   AppRoutes.aiInsights,
   AppRoutes.servicesPricing,
   AppRoutes.billingSettings,
+  AppRoutes.suppliers,
+  AppRoutes.purchaseOrders,
 ];
 
 const List<UserRole> _managementRoles = [
@@ -393,6 +399,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.addInventory,
         builder: (context, state) => const AddInventoryItemScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.suppliers,
+        builder: (context, state) => const SupplierListScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.purchaseOrders,
+        builder: (context, state) => const PurchaseOrderScreen(),
       ),
       GoRoute(
         path: AppRoutes.finance,

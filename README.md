@@ -19,6 +19,7 @@ App chalane se pehle Supabase SQL Editor mein ye file paste kar ke run karein:
 ```
 supabase/migrations/0001_foundation.sql
 supabase/migrations/0002_pos_billing.sql
+supabase/migrations/0003_inventory_finance.sql
 ```
 
 Ye migration:
@@ -108,7 +109,7 @@ intezar karti hai — is ke baghair logged-in user bhi login screen pe chala jat
 |---|---|---|
 | 1 | Foundation — multi-tenancy, session, RLS, route guards | ✅ Done |
 | 2 | POS complete — scanner, tax, coupon, split payment, PDF/thermal invoice | ✅ Done |
-| 3 | Inventory + Finance real data layer | ⬜ |
+| 3 | Inventory + Finance real data layer | ✅ Done |
 | 4 | Notifications — FCM + auto triggers | ⬜ |
 | 5 | Workforce & Payroll — salary / piece-rate / vendor | ⬜ |
 | 6 | Reports & Analytics | ⬜ |
@@ -127,3 +128,8 @@ intezar karti hai — is ke baghair logged-in user bhi login screen pe chala jat
 - `firebase_core`, `firebase_messaging`, `hive_flutter`, `signature` — pubspec
   mein hain magar abhi use nahi ho rahe (Phase 4–8 mein wire honge).
 - Billing settings (tax %, membership discounts, coupons): Settings → Billing & Tax.
+- Inventory ka stock kabhi seedha update na karein — hamesha
+  `inventory_transactions` mein row daalein, DB trigger stock khud jama karta hai.
+- Finance ki revenue `order_payments` se aati hai (jo waqai wasool hua), orders ke
+  total se nahi — warna udhaar pe diya order bhi aamdani ban jata.
+- Excel export CSV format mein hai (Excel ise seedha kholta hai, koi extra package nahi chahiye).
