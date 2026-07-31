@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/lp_order_list_card.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../orders/domain/entities/order_entity.dart';
 import '../../../orders/presentation/providers/order_provider.dart';
 import '../widgets/dashboard_app_bar.dart';
 
@@ -22,8 +23,14 @@ class ManagerDashboardScreen extends ConsumerWidget {
     // Managers can generally see all active orders for their branch.
     // For now we filter by assignedStaffId if they have specific assignments,
     // or all active orders if they are not explicitly assigned.
-    final branchOrders = orderState.orders.where((o) => 
-        o.branchId == user?.branchId && o.status != 'delivered' && o.status != 'cancelled').toList();
+    // OrderStatus enum ko String se compare kiya ja raha tha — ye hamesha
+    // true hota tha, is liye delivered/cancelled orders bhi list mein aate thay.
+    final branchOrders = orderState.orders
+        .where((o) =>
+            o.branchId == user?.branchId &&
+            o.status != OrderStatus.delivered &&
+            o.status != OrderStatus.cancelled)
+        .toList();
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.bgDark : AppColors.bgLight,

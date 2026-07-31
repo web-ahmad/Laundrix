@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../shared/widgets/lp_button.dart';
 import '../../../../shared/widgets/lp_text_field.dart';
-import '../../../../core/theme/app_colors.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   const AddExpenseScreen({super.key});

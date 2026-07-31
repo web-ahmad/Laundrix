@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -39,7 +38,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Future<void> _navigate() async {
-    await Future.delayed(const Duration(milliseconds: 2800));
+    // Splash animation aur session restore dono saath chalte hain — jo lamba
+    // ho us ka intezar. Pehle sirf 2.8s ruk kar currentUserProvider parh liya
+    // jata tha, jo us waqt tak bharta hi nahi tha (har baar login screen).
+    await Future.wait([
+      Future<void>.delayed(const Duration(milliseconds: 2800)),
+      ref.read(appStartupProvider.future).catchError((_) {}),
+    ]);
     if (!mounted) return;
 
     final prefs = await SharedPreferences.getInstance();
@@ -128,7 +133,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     Text(
                       AppConstants.appTagline,
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: Colors.white.withOpacity(0.7),
+                        color: Colors.white.withValues(alpha: 0.7),
                         letterSpacing: 1.5,
                       ),
                     )
@@ -154,7 +159,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   'v${AppConstants.appVersion}',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: Colors.white.withOpacity(0.4),
+                    color: Colors.white.withValues(alpha: 0.4),
                   ),
                 ).animate().fadeIn(delay: 1400.ms),
               ),
@@ -173,15 +178,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           width: 100,
           height: 100,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.1),
+            color: Colors.white.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(
-              color: Colors.white.withOpacity(0.2 + _pulseController.value * 0.1),
+              color: Colors.white.withValues(alpha: 0.2 + _pulseController.value * 0.1),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.white.withOpacity(0.08 + _pulseController.value * 0.05),
+                color: Colors.white.withValues(alpha: 0.08 + _pulseController.value * 0.05),
                 blurRadius: 20 + _pulseController.value * 10,
                 spreadRadius: 2,
               ),
@@ -212,9 +217,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white.withOpacity(0.04),
+        color: Colors.white.withValues(alpha: 0.04),
         border: Border.all(
-          color: Colors.white.withOpacity(0.08),
+          color: Colors.white.withValues(alpha: 0.08),
           width: 1,
         ),
       ),
@@ -229,7 +234,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              backgroundColor: Colors.white.withOpacity(0.15),
+              backgroundColor: Colors.white.withValues(alpha: 0.15),
               valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
               minHeight: 3,
             ),
@@ -238,7 +243,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           Text(
             'Loading...',
             style: AppTextStyles.labelSmall.copyWith(
-              color: Colors.white.withOpacity(0.5),
+              color: Colors.white.withValues(alpha: 0.5),
               letterSpacing: 1,
             ),
           ),

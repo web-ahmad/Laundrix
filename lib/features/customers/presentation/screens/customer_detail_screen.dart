@@ -3,7 +3,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -53,7 +52,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                     width: 100,
                     height: 100,
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.1),
+                      color: AppColors.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                       image: customer.avatarUrl != null
                           ? DecorationImage(
@@ -78,10 +77,10 @@ class CustomerDetailScreen extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: customer.membershipTier.label == 'Silver' 
-                          ? AppColors.memberSilver.withOpacity(0.2)
+                          ? AppColors.memberSilver.withValues(alpha: 0.2)
                           : customer.membershipTier.label == 'Gold'
-                              ? AppColors.memberGold.withOpacity(0.2)
-                              : AppColors.memberPlatinum.withOpacity(0.2),
+                              ? AppColors.memberGold.withValues(alpha: 0.2)
+                              : AppColors.memberPlatinum.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -159,7 +158,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                         children: customer.preferredServices.map((service) => Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.1),
+                            color: AppColors.primary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(service, style: AppTextStyles.labelSmall.copyWith(color: AppColors.primary)),
@@ -255,7 +254,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.1),
+                        color: AppColors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(

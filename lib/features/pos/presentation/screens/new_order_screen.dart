@@ -13,12 +13,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/lp_button.dart';
 import '../../../../shared/widgets/lp_image_picker.dart';
-import '../../../../shared/widgets/lp_text_field.dart';
 import '../../../settings/presentation/providers/service_provider.dart';
 import '../../../customers/domain/entities/customer_entity.dart';
 import '../../../customers/presentation/providers/customer_provider.dart';
@@ -141,7 +139,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
                         width: 38,
                         height: 38,
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
+                          color: Colors.white.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(11),
                         ),
                         child: const Icon(Icons.arrow_back_ios_new_rounded,
@@ -158,7 +156,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
                                   .copyWith(color: Colors.white)),
                           Text('Step ${_step + 1} of ${steps.length}',
                               style: AppTextStyles.bodySmall.copyWith(
-                                  color: Colors.white.withOpacity(0.75))),
+                                  color: Colors.white.withValues(alpha: 0.75))),
                         ],
                       ),
                     ),
@@ -168,7 +166,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
@@ -205,7 +203,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
                                       ? Colors.white
                                       : isActive
                                           ? Colors.white
-                                          : Colors.white.withOpacity(0.2),
+                                          : Colors.white.withValues(alpha: 0.2),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Center(
@@ -217,7 +215,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
                                           style: AppTextStyles.labelSmall.copyWith(
                                             color: isActive
                                                 ? AppColors.primary
-                                                : Colors.white.withOpacity(0.6),
+                                                : Colors.white.withValues(alpha: 0.6),
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
@@ -229,7 +227,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
                                 style: AppTextStyles.badge.copyWith(
                                   color: isActive || isDone
                                       ? Colors.white
-                                      : Colors.white.withOpacity(0.5),
+                                      : Colors.white.withValues(alpha: 0.5),
                                 ),
                               ),
                             ],
@@ -240,8 +238,8 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
                                 height: 2,
                                 margin: const EdgeInsets.only(bottom: 18),
                                 color: _step > e.key
-                                    ? Colors.white.withOpacity(0.7)
-                                    : Colors.white.withOpacity(0.2),
+                                    ? Colors.white.withValues(alpha: 0.7)
+                                    : Colors.white.withValues(alpha: 0.2),
                               ),
                             ),
                         ],
@@ -471,12 +469,12 @@ class _SelectedCustomerCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.primary.withOpacity(0.1),
-            AppColors.primary.withOpacity(0.05),
+            AppColors.primary.withValues(alpha: 0.1),
+            AppColors.primary.withValues(alpha: 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -561,7 +559,7 @@ class _CustomerPickerTile extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.primary.withOpacity(0.08)
+              ? AppColors.primary.withValues(alpha: 0.08)
               : (isDark ? AppColors.surfaceDark : AppColors.surfaceLight),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
@@ -579,7 +577,7 @@ class _CustomerPickerTile extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isSelected
                     ? AppColors.primary
-                    : AppColors.primary.withOpacity(0.1),
+                    : AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Center(
@@ -893,7 +891,7 @@ class _Step2GarmentsState extends ConsumerState<_Step2Garments> {
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary.withOpacity(0.3),
+                                  color: AppColors.primary.withValues(alpha: 0.3),
                                   blurRadius: 8,
                                   offset: const Offset(0, 3),
                                 )
@@ -1008,7 +1006,7 @@ class _Step2GarmentsState extends ConsumerState<_Step2Garments> {
                       color: (widget.isDark
                               ? AppColors.textTertiaryDark
                               : AppColors.textTertiaryLight)
-                          .withOpacity(0.5),
+                          .withValues(alpha: 0.5),
                     ),
                     const SizedBox(height: 12),
                     Text('No items added yet',
@@ -1032,9 +1030,9 @@ class _Step2GarmentsState extends ConsumerState<_Step2Garments> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.memberGold.withOpacity(0.1),
+          color: AppColors.memberGold.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.memberGold.withOpacity(0.3)),
+          border: Border.all(color: AppColors.memberGold.withValues(alpha: 0.3)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1072,7 +1070,7 @@ class _CartItemRow extends ConsumerWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: item.hasDamage
-              ? AppColors.error.withOpacity(0.4)
+              ? AppColors.error.withValues(alpha: 0.4)
               : (isDark ? AppColors.borderDark : AppColors.borderLight),
         ),
       ),
@@ -1084,7 +1082,7 @@ class _CartItemRow extends ConsumerWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                   image: item.beforePhotoPath != null
                       ? DecorationImage(
@@ -1163,9 +1161,9 @@ class _CartItemRow extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: AppColors.error.withOpacity(0.08),
+                color: AppColors.error.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.error.withOpacity(0.2)),
+                border: Border.all(color: AppColors.error.withValues(alpha: 0.2)),
               ),
               child: Row(
                 children: [
@@ -1192,9 +1190,9 @@ class _CartItemRow extends ConsumerWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.warning.withOpacity(0.1),
+                    color: AppColors.warning.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.warning.withOpacity(0.3)),
+                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1305,39 +1303,6 @@ class _QtyButton extends StatelessWidget {
     );
   }
 
-  Widget _buildSmartSuggestion(BuildContext context, String title, String price, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.memberGold.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.memberGold.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: AppColors.memberGold, size: 16),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: AppTextStyles.labelSmall.copyWith(color: AppColors.memberGold)),
-              Text(price, style: AppTextStyles.labelSmall.copyWith(color: AppColors.memberGold, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: const BoxDecoration(
-              color: AppColors.memberGold,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.add_rounded, color: Colors.white, size: 12),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 // ─── Step 3: Order Details ────────────────────────────────────────────────────
@@ -1401,7 +1366,7 @@ class _Step3DetailsState extends ConsumerState<_Step3Details> {
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? color.withOpacity(0.12)
+                            ? color.withValues(alpha: 0.12)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
@@ -1735,12 +1700,12 @@ class _Step4PaymentState extends ConsumerState<_Step4Payment> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  AppColors.primary.withOpacity(0.08),
-                  AppColors.primary.withOpacity(0.03),
+                  AppColors.primary.withValues(alpha: 0.08),
+                  AppColors.primary.withValues(alpha: 0.03),
                 ],
               ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1809,7 +1774,7 @@ class _Step4PaymentState extends ConsumerState<_Step4Payment> {
                   duration: const Duration(milliseconds: 150),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? color.withOpacity(0.1)
+                        ? color.withValues(alpha: 0.1)
                         : (isDark ? AppColors.surfaceDark : AppColors.surfaceLight),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
@@ -1892,9 +1857,9 @@ class _Step4PaymentState extends ConsumerState<_Step4Payment> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          color: AppColors.success.withOpacity(0.1),
+                          color: AppColors.success.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.success.withOpacity(0.3)),
+                          border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
                         ),
                         child: Text('Full Pay',
                             style: AppTextStyles.labelSmall.copyWith(
@@ -1909,8 +1874,8 @@ class _Step4PaymentState extends ConsumerState<_Step4Payment> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: cart.outstandingAmount > 0
-                          ? AppColors.warning.withOpacity(0.1)
-                          : AppColors.success.withOpacity(0.1),
+                          ? AppColors.warning.withValues(alpha: 0.1)
+                          : AppColors.success.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(

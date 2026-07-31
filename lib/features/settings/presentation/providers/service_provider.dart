@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/service_entity.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class ServiceListState extends Equatable {
   final List<ServiceEntity> services;
@@ -32,10 +34,13 @@ class ServiceListState extends Equatable {
 
 class ServiceListNotifier extends StateNotifier<ServiceListState> {
   final SupabaseClient _client;
+  final Ref _ref;
 
-  ServiceListNotifier(this._client) : super(const ServiceListState()) {
+  ServiceListNotifier(this._client, this._ref) : super(const ServiceListState()) {
     fetchServices();
   }
+
+  String get _businessId => _ref.read(currentBusinessIdProvider);
 
   Future<void> fetchServices() async {
     state = state.copyWith(isLoading: true, error: null);
@@ -43,12 +48,13 @@ class ServiceListNotifier extends StateNotifier<ServiceListState> {
       final data = await _client
           .from('services')
           .select()
+          .eq('business_id', _businessId)
           .order('category')
           .order('name');
       final services = (data as List).map((e) => _fromMap(e)).toList();
       state = state.copyWith(services: services, isLoading: false);
     } catch (e) {
-      print('SUPABASE ERROR (services): $e');
+      debugPrint('SUPABASE ERROR (services): $e');
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
@@ -60,7 +66,7 @@ class ServiceListNotifier extends StateNotifier<ServiceListState> {
   }) async {
     try {
       final inserted = await _client.from('services').insert({
-        'business_id': 'biz_1',
+        'business_id': _businessId,
         'name': name,
         'category': category,
         'price': price,
@@ -71,7 +77,7 @@ class ServiceListNotifier extends StateNotifier<ServiceListState> {
       final newService = _fromMap(inserted);
       state = state.copyWith(services: [...state.services, newService]);
     } catch (e) {
-      print('SUPABASE ERROR (services): $e');
+      debugPrint('SUPABASE ERROR (services): $e');
       state = state.copyWith(error: e.toString());
     }
   }
@@ -88,7 +94,7 @@ class ServiceListNotifier extends StateNotifier<ServiceListState> {
       final updated = state.services.map((s) => s.id == service.id ? service : s).toList();
       state = state.copyWith(services: updated);
     } catch (e) {
-      print('SUPABASE ERROR (services): $e');
+      debugPrint('SUPABASE ERROR (services): $e');
       state = state.copyWith(error: e.toString());
     }
   }
@@ -100,7 +106,7 @@ class ServiceListNotifier extends StateNotifier<ServiceListState> {
         services: state.services.where((s) => s.id != id).toList(),
       );
     } catch (e) {
-      print('SUPABASE ERROR (services): $e');
+      debugPrint('SUPABASE ERROR (services): $e');
       state = state.copyWith(error: e.toString());
     }
   }
@@ -122,7 +128,7 @@ class ServiceListNotifier extends StateNotifier<ServiceListState> {
 
       for (final item in defaults) {
         await _client.from('services').insert({
-          'business_id': 'biz_1',
+          'business_id': _businessId,
           'name': item['name'],
           'category': item['category'],
           'price': item['price'],
@@ -133,7 +139,7 @@ class ServiceListNotifier extends StateNotifier<ServiceListState> {
       
       await fetchServices();
     } catch (e) {
-      print('SUPABASE ERROR (services): $e');
+      debugPrint('SUPABASE ERROR (services): $e');
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
@@ -141,7 +147,7 @@ class ServiceListNotifier extends StateNotifier<ServiceListState> {
   ServiceEntity _fromMap(Map<String, dynamic> data) {
     return ServiceEntity(
       id: data['id'].toString(),
-      businessId: data['business_id'] ?? 'biz_1',
+      businessId: data['business_id']?.toString() ?? '',
       name: data['name'] ?? '',
       category: data['category'] ?? '',
       price: (data['price'] ?? 0).toDouble(),
@@ -154,5 +160,5 @@ class ServiceListNotifier extends StateNotifier<ServiceListState> {
 }
 
 final serviceProvider = StateNotifierProvider<ServiceListNotifier, ServiceListState>((ref) {
-  return ServiceListNotifier(Supabase.instance.client);
+  return ServiceListNotifier(Supabase.instance.client, ref);
 });

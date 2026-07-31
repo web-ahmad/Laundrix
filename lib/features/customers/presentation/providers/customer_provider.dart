@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/customer_entity.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class CustomerState {
   final List<CustomerEntity> customers;
@@ -45,10 +46,13 @@ class CustomerState {
 
 class CustomerNotifier extends StateNotifier<CustomerState> {
   final SupabaseClient _client;
+  final Ref _ref;
 
-  CustomerNotifier(this._client) : super(const CustomerState()) {
+  CustomerNotifier(this._client, this._ref) : super(const CustomerState()) {
     fetchCustomers();
   }
+
+  String get _businessId => _ref.read(currentBusinessIdProvider);
 
   // ── Fetch all customers from Supabase ───────────────────────────────────
   Future<void> fetchCustomers() async {
@@ -57,6 +61,7 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
       final data = await _client
           .from('customers')
           .select()
+          .eq('business_id', _businessId)
           .order('created_at', ascending: false);
 
       final customers = (data as List).map((e) => _fromMap(e)).toList();
@@ -104,19 +109,23 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
           authUserId = res.user!.id;
           
           // Add them to users table so they get the 'customer' role
+          // auth_uid se link hota hai — pehle 'id' set hota tha, jis ki wajah
+          // se POS se banaya gaya customer kabhi login hi nahi kar pata tha.
           await _client.from('users').insert({
-            'id': authUserId,
+            'auth_uid': authUserId,
             'email': email,
             'name': name,
             'role': 'customer',
             'phone': phone,
+            'business_id': _businessId,
             'created_at': DateTime.now().toIso8601String(),
           });
         }
       }
 
       final insertData = {
-        'business_id': 'biz_1',
+        'business_id': _businessId,
+        'default_branch_id': _ref.read(currentBranchIdProvider),
         'name': name,
         'phone': phone,
         'whatsapp': whatsapp ?? phone,
@@ -136,7 +145,7 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
       };
       
       if (authUserId != null) {
-        insertData['id'] = authUserId;
+        insertData['auth_uid'] = authUserId;
       }
 
       final inserted = await _client.from('customers').insert(insertData).select().single();
@@ -206,13 +215,16 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
   CustomerEntity _fromMap(Map<String, dynamic> data) {
     return CustomerEntity(
       id: data['id'].toString(),
-      businessId: data['business_id'] ?? 'biz_1',
+      businessId: data['business_id']?.toString() ?? '',
       name: data['name'] ?? '',
       phone: data['phone'],
       whatsapp: data['whatsapp'],
       email: data['email'],
       address: data['address'],
       googleMapsLocation: data['google_maps_location'],
+      defaultBranchId: data['default_branch_id']?.toString(),
+      currentLatitude: (data['current_latitude'] as num?)?.toDouble(),
+      currentLongitude: (data['current_longitude'] as num?)?.toDouble(),
       avatarUrl: data['avatar_url'],
       notes: data['notes'],
       preferredServices: List<String>.from(data['preferred_services'] ?? []),
@@ -234,7 +246,7 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
 
 final customerProvider =
     StateNotifierProvider<CustomerNotifier, CustomerState>((ref) {
-  return CustomerNotifier(Supabase.instance.client);
+  return CustomerNotifier(Supabase.instance.client, ref);
 });
 
 final selectedCustomerProvider = StateProvider<CustomerEntity?>((ref) => null);

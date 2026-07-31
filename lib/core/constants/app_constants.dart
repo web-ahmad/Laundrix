@@ -12,6 +12,12 @@ class AppConstants {
   static const String supabaseUrl = 'https://yxfvpkgtzkyudehidhow.supabase.co';
   static const String supabaseAnonKey = 'sb_publishable_lvk6WJeVZoGoMYj3m0sjOQ_uKz9UR2g';
 
+  // Default tenant — 0001_foundation.sql migration mein banaye gaye rows.
+  // Purana hardcoded 'biz_1' / 'br_1' ab in real UUIDs pe migrate ho chuka hai.
+  // Ye sirf fallback hain jab logged-in user ke paas apna business/branch na ho.
+  static const String defaultBusinessId = '00000000-0000-0000-0000-000000000001';
+  static const String defaultBranchId = '00000000-0000-0000-0000-000000000101';
+
   // Storage Keys
   static const String kThemeMode = 'theme_mode';
   static const String kOnboardingDone = 'onboarding_done';

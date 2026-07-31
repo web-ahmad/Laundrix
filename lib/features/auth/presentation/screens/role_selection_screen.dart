@@ -132,7 +132,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                         borderRadius: BorderRadius.circular(18),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primary.withOpacity(0.3),
+                            color: AppColors.primary.withValues(alpha: 0.3),
                             blurRadius: 16,
                             offset: const Offset(0, 6),
                           ),
@@ -186,7 +186,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                         duration: const Duration(milliseconds: 200),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? option.color.withOpacity(0.12)
+                              ? option.color.withValues(alpha: 0.12)
                               : isDark
                                   ? AppColors.surfaceDark
                                   : AppColors.surfaceLight,
@@ -202,7 +202,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                           boxShadow: isSelected
                               ? [
                                   BoxShadow(
-                                    color: option.color.withOpacity(0.2),
+                                    color: option.color.withValues(alpha: 0.2),
                                     blurRadius: 12,
                                     offset: const Offset(0, 4),
                                   ),
@@ -219,7 +219,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                                   width: 36,
                                   height: 36,
                                   decoration: BoxDecoration(
-                                    color: option.color.withOpacity(0.15),
+                                    color: option.color.withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Icon(

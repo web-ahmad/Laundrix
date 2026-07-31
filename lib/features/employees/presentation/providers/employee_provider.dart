@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../auth/domain/entities/user_entity.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class EmployeeListState extends Equatable {
   final List<UserEntity> employees;
@@ -32,19 +33,27 @@ class EmployeeListState extends Equatable {
 
 class EmployeeListNotifier extends StateNotifier<EmployeeListState> {
   final SupabaseClient _client;
+  final Ref _ref;
 
-  EmployeeListNotifier(this._client) : super(const EmployeeListState()) {
+  EmployeeListNotifier(this._client, this._ref) : super(const EmployeeListState()) {
     fetchEmployees();
   }
+
+  String get _businessId => _ref.read(currentBusinessIdProvider);
 
   // ── Fetch all employees from Supabase ───────────────────────────────────
   Future<void> fetchEmployees() async {
     state = state.copyWith(isLoading: true);
     try {
-      final data = await _client
-          .from('users')
-          .select()
-          .order('created_at', ascending: false);
+      var query = _client.from('users').select().eq('business_id', _businessId);
+
+      // Branch Manager sirf apne branch ka staff dekhta hai.
+      final branch = _ref.read(scopedBranchIdProvider);
+      if (branch != null) {
+        query = query.eq('branch_id', branch);
+      }
+
+      final data = await query.order('created_at', ascending: false);
 
       final employees = (data as List).map((e) => _fromMap(e)).toList();
       state = state.copyWith(employees: employees, isLoading: false);
@@ -73,8 +82,8 @@ class EmployeeListNotifier extends StateNotifier<EmployeeListState> {
         'phone': employee.phone,
         'avatar_url': employee.avatarUrl,
         'role': employee.role.key,
-        'business_id': employee.businessId ?? 'biz_1',
-        'branch_id': employee.branchId ?? 'br_1',
+        'business_id': employee.businessId ?? _businessId,
+        'branch_id': employee.branchId ?? _ref.read(currentBranchIdProvider),
         'is_active': employee.isActive,
         'created_at': employee.createdAt.toIso8601String(),
       }).select().single();
@@ -146,5 +155,5 @@ class EmployeeListNotifier extends StateNotifier<EmployeeListState> {
 
 final employeeListProvider =
     StateNotifierProvider<EmployeeListNotifier, EmployeeListState>((ref) {
-  return EmployeeListNotifier(Supabase.instance.client);
+  return EmployeeListNotifier(Supabase.instance.client, ref);
 });

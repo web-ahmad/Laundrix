@@ -25,15 +25,21 @@ class AuthNotifier extends StateNotifier<AsyncValue<UserEntity?>> {
   final SupabaseClient _client;
   final Ref _ref;
 
-  AuthNotifier(this._client, this._ref) : super(const AsyncValue.data(null)) {
-    _init();
-  }
+  AuthNotifier(this._client, this._ref) : super(const AsyncValue.data(null));
 
-  Future<void> _init() async {
+  /// App start pe call hota hai (dekhein [appStartupProvider]).
+  ///
+  /// Supabase session ko disk se restore kar ke `users` row load karta hai.
+  /// Pehle ye constructor mein tha, magar notifier lazy banta hai — splash
+  /// screen tak notifier exist hi nahi karta tha, is liye logged-in user bhi
+  /// har launch pe login screen pe chala jata tha.
+  Future<void> restoreSession() async {
     final session = _client.auth.currentSession;
-    if (session != null) {
-      await _loadUserProfile(session.user.id);
+    if (session == null) {
+      state = const AsyncValue.data(null);
+      return;
     }
+    await _loadUserProfile(session.user.id);
   }
 
   Future<void> _loadUserProfile(String authUid) async {
@@ -42,7 +48,14 @@ class AuthNotifier extends StateNotifier<AsyncValue<UserEntity?>> {
           .from('users')
           .select()
           .eq('auth_uid', authUid)
-          .single();
+          .maybeSingle();
+
+      if (data == null) {
+        // Auth session to hai magar profile row nahi mili (adhura signup).
+        state = const AsyncValue.data(null);
+        _ref.read(currentUserProvider.notifier).state = null;
+        return;
+      }
 
       final user = UserEntity(
         id: data['id'],
@@ -61,6 +74,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<UserEntity?>> {
       _ref.read(currentUserProvider.notifier).state = user;
     } catch (e, st) {
       state = AsyncValue.error(e, st);
+      _ref.read(currentUserProvider.notifier).state = null;
     }
   }
 
@@ -113,16 +127,30 @@ class AuthNotifier extends StateNotifier<AsyncValue<UserEntity?>> {
         },
       );
       if (response.user != null) {
+        // Business owner sign up karta hai to us ka apna business banta hai.
+        // Baaki roles default business se attach hote hain (staff owner ke
+        // through banta hai, customer is brand ka customer hota hai).
+        String businessId = AppConstants.defaultBusinessId;
+        if (role == AppConstants.roleBusinessOwner) {
+          final biz = await _client.from('businesses').insert({
+            'name': name,
+            'email': email,
+            'phone': phone,
+          }).select().single();
+          businessId = biz['id'].toString();
+        }
+
         await _client.from('users').insert({
           'auth_uid': response.user!.id,
           'email': email,
           'name': name,
           'role': role,
           'phone': phone,
+          'business_id': businessId,
           'is_active': true,
           'created_at': DateTime.now().toIso8601String(),
         });
-        
+
         if (role == 'customer') {
           // Check if customer exists (from shop POS) by phone or email
           dynamic existingCustomer;
@@ -147,7 +175,8 @@ class AuthNotifier extends StateNotifier<AsyncValue<UserEntity?>> {
           } else {
             // Create a brand new customer record
             await _client.from('customers').insert({
-              'business_id': 'biz_1',
+              'business_id': businessId,
+              'auth_uid': response.user!.id,
               'name': name,
               'phone': phone,
               'email': email,
@@ -231,3 +260,39 @@ final authNotifierProvider =
 
 // Selected role during onboarding/login
 final selectedRoleProvider = StateProvider<UserRole>((ref) => UserRole.reception);
+
+// ─── App startup ────────────────────────────────────────────────────────────
+
+/// Splash screen is ka intezar karti hai. Jab tak ye complete nahi hota,
+/// hum nahi jaante ke user logged-in hai ya nahi.
+final appStartupProvider = FutureProvider<void>((ref) async {
+  await ref.read(authNotifierProvider.notifier).restoreSession();
+});
+
+// ─── Tenant scope (multi-branch / multi-business) ───────────────────────────
+
+/// Logged-in user ka business. Har DB query is se filter honi chahiye.
+final currentBusinessIdProvider = Provider<String>((ref) {
+  return ref.watch(currentUserProvider)?.businessId ??
+      AppConstants.defaultBusinessId;
+});
+
+/// Logged-in user ka branch. Owner/Admin ke liye null ho sakta hai —
+/// un ke liye [scopedBranchIdProvider] use karein.
+final currentBranchIdProvider = Provider<String?>((ref) {
+  return ref.watch(currentUserProvider)?.branchId;
+});
+
+/// Owner aur Super Admin saare branches dekh sakte hain, is liye un ke liye
+/// null (= koi branch filter nahi). Baaki sab sirf apna branch dekhte hain.
+final scopedBranchIdProvider = Provider<String?>((ref) {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return null;
+  switch (user.role) {
+    case UserRole.superAdmin:
+    case UserRole.businessOwner:
+      return null; // sab branches
+    default:
+      return user.branchId;
+  }
+});

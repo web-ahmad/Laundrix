@@ -83,7 +83,7 @@ class EmployeeDetailScreen extends ConsumerWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      roleColor.withOpacity(0.2),
+                      roleColor.withValues(alpha: 0.2),
                       isDark ? AppColors.bgDark : AppColors.bgLight,
                     ],
                   ),
@@ -101,7 +101,7 @@ class EmployeeDetailScreen extends ConsumerWidget {
                         border: Border.all(color: roleColor, width: 3),
                         boxShadow: [
                           BoxShadow(
-                            color: roleColor.withOpacity(0.3),
+                            color: roleColor.withValues(alpha: 0.3),
                             blurRadius: 20,
                             spreadRadius: 2,
                           )
@@ -130,9 +130,9 @@ class EmployeeDetailScreen extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
-                        color: roleColor.withOpacity(0.15),
+                        color: roleColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: roleColor.withOpacity(0.4)),
+                        border: Border.all(color: roleColor.withValues(alpha: 0.4)),
                       ),
                       child: Text(
                         employee.role.displayName,
@@ -318,7 +318,7 @@ class _AvatarFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: color.withOpacity(0.15),
+      color: color.withValues(alpha: 0.15),
       child: Center(
         child: Text(
           employee.name.isNotEmpty ? employee.name.substring(0, 1).toUpperCase() : '?',
@@ -351,7 +351,7 @@ class _InfoCard extends StatelessWidget {
         border: Border.all(color: isDark ? AppColors.borderDark : AppColors.borderLight),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),

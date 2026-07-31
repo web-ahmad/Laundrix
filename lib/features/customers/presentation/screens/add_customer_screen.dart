@@ -222,7 +222,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(Icons.arrow_back_ios_new_rounded,
@@ -234,7 +234,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -267,7 +267,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
                           Text(
                             'Fill in the customer details below',
                             style: AppTextStyles.bodyMedium.copyWith(
-                                color: Colors.white.withOpacity(0.8)),
+                                color: Colors.white.withValues(alpha: 0.8)),
                           ),
                         ],
                       ),
@@ -493,7 +493,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
                               }
                             });
                           },
-                          selectedColor: AppColors.primary.withOpacity(0.2),
+                          selectedColor: AppColors.primary.withValues(alpha: 0.2),
                           checkmarkColor: AppColors.primary,
                           labelStyle: AppTextStyles.labelSmall.copyWith(
                             color: isSelected ? AppColors.primary : (isDark ? Colors.white70 : Colors.black54),
@@ -520,13 +520,13 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            AppColors.memberSilver.withOpacity(0.08),
-                            AppColors.memberGold.withOpacity(0.05),
+                            AppColors.memberSilver.withValues(alpha: 0.08),
+                            AppColors.memberGold.withValues(alpha: 0.05),
                           ],
                         ),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppColors.memberSilver.withOpacity(0.3),
+                          color: AppColors.memberSilver.withValues(alpha: 0.3),
                         ),
                       ),
                       child: Row(
@@ -535,7 +535,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: AppColors.memberSilver.withOpacity(0.15),
+                              color: AppColors.memberSilver.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Icon(Icons.card_membership_rounded,

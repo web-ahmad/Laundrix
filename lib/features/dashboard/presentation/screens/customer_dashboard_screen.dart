@@ -25,8 +25,9 @@ class CustomerDashboardScreen extends ConsumerWidget {
     CustomerEntity? currentCustomer;
     try {
       currentCustomer = customerState.customers.firstWhere(
-        (c) => (user?.phone != null && user!.phone!.isNotEmpty && c.phone == user.phone) || 
-               (user?.email != null && user!.email!.isNotEmpty && c.email == user.email),
+        (c) => user != null &&
+            ((user.phone != null && user.phone!.isNotEmpty && c.phone == user.phone) ||
+             (user.email.isNotEmpty && c.email == user.email)),
       );
     } catch (_) {
       // Fallback if not found
@@ -121,7 +122,6 @@ class CustomerDashboardScreen extends ConsumerWidget {
 
   Widget _buildLoyaltyCard(BuildContext context, bool isDark, int points, MembershipTier tier) {
     final bool isGold = tier == MembershipTier.gold || tier == MembershipTier.platinum;
-    final int target = tier == MembershipTier.silver ? 25000 : 100000; 
     // Just a sample logic for progress
     final double progress = (points % 1000) / 1000.0;
     
@@ -132,7 +132,7 @@ class CustomerDashboardScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: (isGold ? AppColors.memberGold : AppColors.memberSilver).withOpacity(0.3),
+            color: (isGold ? AppColors.memberGold : AppColors.memberSilver).withValues(alpha: 0.3),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
@@ -165,7 +165,7 @@ class CustomerDashboardScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: progress > 0 ? progress : 0.05,
-              backgroundColor: Colors.white.withOpacity(0.3),
+              backgroundColor: Colors.white.withValues(alpha: 0.3),
               valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
               minHeight: 8,
             ),
@@ -173,7 +173,7 @@ class CustomerDashboardScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             'Keep ordering to earn more points!',
-            style: AppTextStyles.bodySmall.copyWith(color: Colors.white.withOpacity(0.9)),
+            style: AppTextStyles.bodySmall.copyWith(color: Colors.white.withValues(alpha: 0.9)),
           ),
         ],
       ),
@@ -205,7 +205,7 @@ class CustomerDashboardScreen extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.12),
+                  color: AppColors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -221,7 +221,7 @@ class CustomerDashboardScreen extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.local_laundry_service_rounded, color: AppColors.primary),
@@ -281,7 +281,7 @@ class CustomerDashboardScreen extends ConsumerWidget {
       ),
       child: Column(
         children: [
-          Icon(Icons.check_circle_outline_rounded, size: 48, color: AppColors.success.withOpacity(0.8)),
+          Icon(Icons.check_circle_outline_rounded, size: 48, color: AppColors.success.withValues(alpha: 0.8)),
           const SizedBox(height: 16),
           Text(
             'No Active Orders',

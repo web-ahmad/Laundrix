@@ -146,12 +146,12 @@ class _PackingDashboardScreenState extends ConsumerState<PackingDashboardScreen>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.rolePackingStaff.withOpacity(0.9), AppColors.rolePackingStaff],
+          colors: [AppColors.rolePackingStaff.withValues(alpha: 0.9), AppColors.rolePackingStaff],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.rolePackingStaff.withOpacity(0.3),
+            color: AppColors.rolePackingStaff.withValues(alpha: 0.3),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -167,7 +167,7 @@ class _PackingDashboardScreenState extends ConsumerState<PackingDashboardScreen>
           const SizedBox(height: 6),
           Text(
             'Pack orders and notify customers.',
-            style: AppTextStyles.bodyMedium.copyWith(color: Colors.white.withOpacity(0.8)),
+            style: AppTextStyles.bodyMedium.copyWith(color: Colors.white.withValues(alpha: 0.8)),
           ),
           const SizedBox(height: 20),
           Row(
@@ -186,13 +186,13 @@ class _PackingDashboardScreenState extends ConsumerState<PackingDashboardScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
+        color: Colors.white.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         children: [
           Text(value, style: AppTextStyles.titleLarge.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-          Text(label, style: AppTextStyles.bodySmall.copyWith(color: Colors.white.withOpacity(0.9))),
+          Text(label, style: AppTextStyles.bodySmall.copyWith(color: Colors.white.withValues(alpha: 0.9))),
         ],
       ),
     );

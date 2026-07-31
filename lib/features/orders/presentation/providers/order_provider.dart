@@ -2,6 +2,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../orders/domain/entities/order_entity.dart';
 import '../../../customers/domain/entities/customer_entity.dart';
 
@@ -269,31 +270,39 @@ class OrderListState {
 // ─── Order List Notifier (Supabase) ──────────────────────────────────────────
 
 class OrderListNotifier extends StateNotifier<OrderListState> {
-  static int _orderCounter = 1240;
+  final Ref _ref;
 
-  OrderListNotifier() : super(const OrderListState()) {
+  OrderListNotifier(this._ref) : super(const OrderListState()) {
     fetchOrders();
   }
+
+  SupabaseClient get _client => Supabase.instance.client;
+  String get _businessId => _ref.read(currentBusinessIdProvider);
+
+  /// Owner/Admin ke liye null (saare branches), staff ke liye apna branch.
+  String? get _branchScope => _ref.read(scopedBranchIdProvider);
 
   // ── Fetch orders from Supabase ───────────────────────────────────────────
   Future<void> fetchOrders() async {
     state = state.copyWith(isLoading: true);
     try {
-      final data = await Supabase.instance.client
+      var query = _client
           .from('orders')
           .select('*, order_garments(*)')
-          .order('created_at', ascending: false);
+          .eq('business_id', _businessId);
+
+      final branch = _branchScope;
+      if (branch != null) {
+        query = query.eq('branch_id', branch);
+      }
+
+      final data = await query.order('created_at', ascending: false);
 
       final orders = (data as List).map((e) => _fromMap(e)).toList();
       state = state.copyWith(orders: orders, isLoading: false);
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
     }
-  }
-
-  static String _generateOrderNumber() {
-    _orderCounter++;
-    return 'LPR-${_orderCounter.toString().padLeft(6, '0')}';
   }
 
   void setSearch(String query) => state = state.copyWith(searchQuery: query);
@@ -306,16 +315,24 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
     }
   }
 
-  Future<OrderEntity?> createOrder(CartState cart) async {
+  Future<OrderEntity?> createOrder(CartState cart, {String? branchId}) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final now = DateTime.now();
-      final orderNumber = _generateOrderNumber();
 
-      // 1. Insert order
-      final insertedOrder = await Supabase.instance.client.from('orders').insert({
-        'order_number': orderNumber,
-        'business_id': 'biz_1',
+      // Order kis branch ka hai:
+      //   1. explicitly diya gaya branch (online order — customer ne chuna)
+      //   2. customer ka default branch
+      //   3. logged-in staff ka apna branch
+      final resolvedBranchId = branchId ??
+          cart.customer?.defaultBranchId ??
+          _ref.read(currentBranchIdProvider);
+
+      // 1. Insert order — order_number DB trigger generate karta hai
+      //    (client-side counter har launch pe reset ho kar duplicate banata tha)
+      final insertedOrder = await _client.from('orders').insert({
+        'business_id': _businessId,
+        'branch_id': resolvedBranchId,
         'customer_id': cart.customer?.id,
         'customer_name': cart.customer?.name,
         'customer_phone': cart.customer?.phone,
@@ -356,11 +373,11 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
           'has_damage': item.hasDamage,
         }).toList();
 
-        await Supabase.instance.client.from('order_garments').insert(garmentRows);
+        await _client.from('order_garments').insert(garmentRows);
       }
 
       await fetchOrders();
-      return state.orders.firstWhere((o) => o.id == orderId, orElse: () => state.orders.first);
+      return getById(orderId);
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
       return null;
@@ -370,7 +387,7 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
   Future<bool> assignOrder(String orderId, String? staffId, String? staffName) async {
     try {
       final now = DateTime.now();
-      await Supabase.instance.client.from('orders').update({
+      await _client.from('orders').update({
         'assigned_staff_id': staffId,
         'assigned_staff_name': staffName,
         'updated_at': now.toIso8601String(),
@@ -424,7 +441,7 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
         updateData['assigned_staff_name'] = null;
       }
 
-      await Supabase.instance.client.from('orders').update(updateData).eq('id', orderId);
+      await _client.from('orders').update(updateData).eq('id', orderId);
 
       final updated = state.orders.map((o) {
         if (o.id == orderId) {
@@ -472,7 +489,7 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
     return OrderEntity(
       id: data['id'].toString(),
       orderNumber: data['order_number'] ?? '',
-      businessId: data['business_id'] ?? 'biz_1',
+      businessId: data['business_id']?.toString() ?? '',
       branchId: data['branch_id'],
       customerId: data['customer_id']?.toString(),
       customerName: data['customer_name'],
@@ -516,5 +533,5 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
 
 final orderListProvider =
     StateNotifierProvider<OrderListNotifier, OrderListState>((ref) {
-  return OrderListNotifier();
+  return OrderListNotifier(ref);
 });

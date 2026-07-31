@@ -150,12 +150,12 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.roleDelivery.withOpacity(0.9), AppColors.roleDelivery],
+          colors: [AppColors.roleDelivery.withValues(alpha: 0.9), AppColors.roleDelivery],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.roleDelivery.withOpacity(0.3),
+            color: AppColors.roleDelivery.withValues(alpha: 0.3),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -171,7 +171,7 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
           const SizedBox(height: 6),
           Text(
             'Manage and track your assigned deliveries.',
-            style: AppTextStyles.bodyMedium.copyWith(color: Colors.white.withOpacity(0.8)),
+            style: AppTextStyles.bodyMedium.copyWith(color: Colors.white.withValues(alpha: 0.8)),
           ),
           const SizedBox(height: 20),
           Row(
@@ -190,13 +190,13 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
+        color: Colors.white.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         children: [
           Text(value, style: AppTextStyles.titleLarge.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-          Text(label, style: AppTextStyles.bodySmall.copyWith(color: Colors.white.withOpacity(0.9))),
+          Text(label, style: AppTextStyles.bodySmall.copyWith(color: Colors.white.withValues(alpha: 0.9))),
         ],
       ),
     );

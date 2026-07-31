@@ -85,7 +85,7 @@ class _LPImagePickerState extends State<LPImagePicker> {
               shape: BoxShape.circle,
               color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight2,
               border: Border.all(
-                color: AppColors.primary.withOpacity(0.3),
+                color: AppColors.primary.withValues(alpha: 0.3),
                 width: 2,
               ),
               image: _image != null

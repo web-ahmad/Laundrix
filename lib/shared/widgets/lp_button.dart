@@ -148,7 +148,7 @@ class _LPButtonState extends State<LPButton> {
               borderRadius: BorderRadius.circular(radius),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withOpacity(0.3),
+                  color: AppColors.primary.withValues(alpha: 0.3),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -176,7 +176,7 @@ class _LPButtonState extends State<LPButton> {
           padding: EdgeInsets.symmetric(horizontal: hPadding),
           decoration: BoxDecoration(
             color: _isPressed
-                ? _getBackgroundColor(isDark).withOpacity(0.08)
+                ? _getBackgroundColor(isDark).withValues(alpha: 0.08)
                 : _getBackgroundColor(isDark),
             borderRadius: BorderRadius.circular(radius),
             border: widget.style == LPButtonStyle.outlined

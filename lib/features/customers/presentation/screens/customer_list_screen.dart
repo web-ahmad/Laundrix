@@ -63,7 +63,7 @@ class _CustomerListScreenState extends ConsumerState<CustomerListScreen> {
                                 width: 36,
                                 height: 36,
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.2),
+                                  color: Colors.white.withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: const Icon(Icons.arrow_back_ios_new_rounded,
@@ -77,7 +77,7 @@ class _CustomerListScreenState extends ConsumerState<CustomerListScreen> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 14, vertical: 8),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.2),
+                                  color: Colors.white.withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Row(
@@ -101,7 +101,7 @@ class _CustomerListScreenState extends ConsumerState<CustomerListScreen> {
                                 .copyWith(color: Colors.white)),
                         Text('${state.customers.length} registered customers',
                             style: AppTextStyles.bodyMedium.copyWith(
-                                color: Colors.white.withOpacity(0.8))),
+                                color: Colors.white.withValues(alpha: 0.8))),
                       ],
                     ),
                   ),
@@ -253,9 +253,9 @@ class _CustomerStats extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
+          color: color.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color.withOpacity(0.3)),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
         child: Column(
           children: [
@@ -357,7 +357,7 @@ class _CustomerTile extends ConsumerWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
+                  color: Colors.black.withValues(alpha: 0.04),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -371,7 +371,7 @@ class _CustomerTile extends ConsumerWidget {
                   height: 50,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [_tierColor, _tierColor.withOpacity(0.7)],
+                      colors: [_tierColor, _tierColor.withValues(alpha: 0.7)],
                     ),
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -406,10 +406,10 @@ class _CustomerTile extends ConsumerWidget {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: _tierColor.withOpacity(0.12),
+                              color: _tierColor.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
                               border:
-                                  Border.all(color: _tierColor.withOpacity(0.3)),
+                                  Border.all(color: _tierColor.withValues(alpha: 0.3)),
                             ),
                             child: Text(
                               customer.membershipTier.label,
@@ -470,7 +470,7 @@ class _CustomerTile extends ConsumerWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: AppColors.error.withOpacity(0.1),
+                                color: AppColors.error.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -484,7 +484,7 @@ class _CustomerTile extends ConsumerWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: AppColors.success.withOpacity(0.1),
+                                color: AppColors.success.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -531,7 +531,7 @@ class _EmptyState extends StatelessWidget {
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: AppColors.success.withOpacity(0.1),
+              color: AppColors.success.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(24),
             ),
             child: const Icon(Icons.people_outline_rounded,

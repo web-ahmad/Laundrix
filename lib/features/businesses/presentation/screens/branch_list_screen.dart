@@ -44,7 +44,7 @@ class BranchListScreen extends ConsumerWidget {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.02),
+                        color: Colors.black.withValues(alpha: 0.02),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
@@ -68,9 +68,9 @@ class BranchListScreen extends ConsumerWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: AppColors.roleOwner.withOpacity(0.1),
+                                color: AppColors.roleOwner.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: AppColors.roleOwner.withOpacity(0.3)),
+                                border: Border.all(color: AppColors.roleOwner.withValues(alpha: 0.3)),
                               ),
                               child: Text(
                                 'Franchise',

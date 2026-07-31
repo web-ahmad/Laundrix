@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/branch_entity.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class BranchListState extends Equatable {
   final List<BranchEntity> branches;
@@ -34,10 +35,13 @@ class BranchListState extends Equatable {
 
 class BranchListNotifier extends StateNotifier<BranchListState> {
   final SupabaseClient _client;
+  final Ref _ref;
 
-  BranchListNotifier(this._client) : super(const BranchListState()) {
+  BranchListNotifier(this._client, this._ref) : super(const BranchListState()) {
     fetchBranches();
   }
+
+  String get _businessId => _ref.read(currentBusinessIdProvider);
 
   // ── Fetch branches from Supabase ─────────────────────────────────────────
   Future<void> fetchBranches() async {
@@ -46,6 +50,7 @@ class BranchListNotifier extends StateNotifier<BranchListState> {
       final data = await _client
           .from('branches')
           .select()
+          .eq('business_id', _businessId)
           .order('created_at', ascending: true);
 
       final branches = (data as List).map((e) => _fromMap(e)).toList();
@@ -57,14 +62,11 @@ class BranchListNotifier extends StateNotifier<BranchListState> {
 
   Future<void> addBranch(BranchEntity branch) async {
     try {
-      final inserted = await _client.from('branches').insert({
-        'business_id': branch.businessId,
-        'name': branch.name,
-        'address': branch.address,
-        'phone': branch.phone,
-        'is_franchise': branch.isFranchise,
-        'created_at': branch.createdAt.toIso8601String(),
-      }).select().single();
+      final inserted = await _client
+          .from('branches')
+          .insert(_toMap(branch)..['created_at'] = branch.createdAt.toIso8601String())
+          .select()
+          .single();
 
       final newBranch = _fromMap(inserted);
       state = state.copyWith(branches: [...state.branches, newBranch]);
@@ -75,12 +77,7 @@ class BranchListNotifier extends StateNotifier<BranchListState> {
 
   Future<void> updateBranch(BranchEntity branch) async {
     try {
-      await _client.from('branches').update({
-        'name': branch.name,
-        'address': branch.address,
-        'phone': branch.phone,
-        'is_franchise': branch.isFranchise,
-      }).eq('id', branch.id);
+      await _client.from('branches').update(_toMap(branch)).eq('id', branch.id);
 
       final updated = state.branches
           .map((b) => b.id == branch.id ? branch : b)
@@ -102,23 +99,74 @@ class BranchListNotifier extends StateNotifier<BranchListState> {
     }
   }
 
+  // ── BranchEntity → Supabase row ─────────────────────────────────────────
+  // Pehle sirf name/address/phone save hote thay — map pe pin ki hui GPS
+  // location, business hours, images sab DB tak pohanchte hi nahi thay.
+  Map<String, dynamic> _toMap(BranchEntity b) => {
+        'business_id': _businessId,
+        'name': b.name,
+        'branch_code': b.branchCode,
+        'address': b.address,
+        'city': b.city,
+        'state': b.state,
+        'postal_code': b.postalCode,
+        'phone': b.phone,
+        'whatsapp': b.whatsapp,
+        'email': b.email,
+        'is_franchise': b.isFranchise,
+        'manager_id': b.managerId,
+        'status': b.status.name,
+        'business_hours': b.businessHours,
+        'images': b.images,
+        'latitude': b.latitude,
+        'longitude': b.longitude,
+        'google_place_id': b.googlePlaceId,
+      };
+
   // ── Map Supabase row → BranchEntity ─────────────────────────────────────
   BranchEntity _fromMap(Map<String, dynamic> data) {
     return BranchEntity(
       id: data['id'].toString(),
-      businessId: data['business_id'] ?? 'biz_1',
+      businessId: data['business_id']?.toString() ?? '',
       name: data['name'] ?? '',
-      address: data['address'],
-      phone: data['phone'],
+      branchCode: data['branch_code'],
+      address: data['address'] ?? '',
+      city: data['city'],
+      state: data['state'],
+      postalCode: data['postal_code'],
+      phone: data['phone'] ?? '',
+      whatsapp: data['whatsapp'],
+      email: data['email'],
       isFranchise: data['is_franchise'] ?? false,
+      managerId: data['manager_id']?.toString(),
+      status: _parseStatus(data['status']),
+      businessHours: data['business_hours'] == null
+          ? null
+          : Map<String, String>.from(data['business_hours'] as Map),
+      images: List<String>.from(data['images'] ?? const []),
+      latitude: (data['latitude'] as num?)?.toDouble(),
+      longitude: (data['longitude'] as num?)?.toDouble(),
+      googlePlaceId: data['google_place_id'],
       createdAt: data['created_at'] != null
           ? DateTime.parse(data['created_at'])
           : DateTime.now(),
     );
   }
+
+  BranchStatus _parseStatus(String? value) {
+    switch (value) {
+      case 'inactive':
+        return BranchStatus.inactive;
+      case 'underMaintenance':
+      case 'under_maintenance':
+        return BranchStatus.underMaintenance;
+      default:
+        return BranchStatus.active;
+    }
+  }
 }
 
 final branchListProvider =
     StateNotifierProvider<BranchListNotifier, BranchListState>((ref) {
-  return BranchListNotifier(Supabase.instance.client);
+  return BranchListNotifier(Supabase.instance.client, ref);
 });

@@ -8,6 +8,7 @@ import '../../../../shared/widgets/lp_button.dart';
 import '../../../../shared/widgets/lp_text_field.dart';
 import '../../../../shared/widgets/lp_image_picker.dart';
 import '../../../auth/domain/entities/user_entity.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/employee_provider.dart';
 
 class AddEmployeeScreen extends ConsumerStatefulWidget {
@@ -53,8 +54,8 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
       phone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
       avatarUrl: null, // Image upload to Supabase Storage — Phase 2
       role: _selectedRole,
-      businessId: 'biz_1',
-      branchId: 'br_1',
+      businessId: ref.read(currentBusinessIdProvider),
+      branchId: ref.read(currentBranchIdProvider),
       isActive: _isActive,
       createdAt: DateTime.now(),
     );
@@ -334,7 +335,7 @@ class _RoleSelector extends StatelessWidget {
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: isSelected ? color.withOpacity(0.15) : (isDark ? AppColors.surfaceDark : AppColors.surfaceLight),
+              color: isSelected ? color.withValues(alpha: 0.15) : (isDark ? AppColors.surfaceDark : AppColors.surfaceLight),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: isSelected ? color : (isDark ? AppColors.borderDark : AppColors.borderLight),

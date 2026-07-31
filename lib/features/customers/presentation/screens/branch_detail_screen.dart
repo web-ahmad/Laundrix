@@ -1,7 +1,6 @@
 // lib/features/customers/presentation/screens/branch_detail_screen.dart
 
 import 'package:flutter/material.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -11,7 +10,6 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../businesses/domain/entities/branch_entity.dart';
 import '../../../businesses/presentation/providers/branch_provider.dart';
 import '../../../../shared/widgets/lp_button.dart';
-import '../../../../shared/widgets/lp_stat_card.dart';
 
 class BranchDetailScreen extends ConsumerWidget {
   final String branchId;
@@ -103,7 +101,7 @@ class BranchDetailScreen extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: branch.status == BranchStatus.active ? AppColors.success.withOpacity(0.1) : AppColors.error.withOpacity(0.1),
+                    color: branch.status == BranchStatus.active ? AppColors.success.withValues(alpha: 0.1) : AppColors.error.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -196,9 +194,9 @@ class BranchDetailScreen extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
+          color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withOpacity(0.3)),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
         child: Column(
           children: [
@@ -233,9 +231,9 @@ class BranchDetailScreen extends ConsumerWidget {
   Widget _buildServiceChip(String label) {
     return Chip(
       label: Text(label),
-      backgroundColor: AppColors.primary.withOpacity(0.1),
+      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
       labelStyle: AppTextStyles.labelMedium.copyWith(color: AppColors.primary),
-      side: BorderSide(color: AppColors.primary.withOpacity(0.3)),
+      side: BorderSide(color: AppColors.primary.withValues(alpha: 0.3)),
     );
   }
 }

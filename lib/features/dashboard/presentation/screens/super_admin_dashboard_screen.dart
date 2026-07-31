@@ -1,6 +1,5 @@
 // lib/features/dashboard/presentation/screens/super_admin_dashboard_screen.dart
 
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,9 +144,9 @@ class _SuperAdminDashboardScreenState
                   margin: const EdgeInsets.only(right: 8),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.08),
+                    color: color.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: color.withOpacity(0.25)),
+                    border: Border.all(color: color.withValues(alpha: 0.25)),
                   ),
                   child: Column(
                     children: [
@@ -192,7 +191,7 @@ class _SuperAdminDashboardScreenState
             leading: Container(
               width: 40, height: 40,
               decoration: BoxDecoration(
-                color: AppColors.roleSuperAdmin.withOpacity(0.12),
+                color: AppColors.roleSuperAdmin.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(Icons.business_rounded, color: AppColors.roleSuperAdmin, size: 20),
@@ -206,7 +205,7 @@ class _SuperAdminDashboardScreenState
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.success.withOpacity(0.12),
+                color: AppColors.success.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(b['plan'] as String, style: AppTextStyles.badge.copyWith(
@@ -234,12 +233,12 @@ class _SuperAdminDashboardScreenState
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.roleSuperAdmin.withOpacity(0.08),
-            AppColors.primary.withOpacity(0.05),
+            AppColors.roleSuperAdmin.withValues(alpha: 0.08),
+            AppColors.primary.withValues(alpha: 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.roleSuperAdmin.withOpacity(0.2)),
+        border: Border.all(color: AppColors.roleSuperAdmin.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

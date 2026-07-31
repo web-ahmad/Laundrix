@@ -30,7 +30,7 @@ class LPEmployeeCard extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -40,7 +40,7 @@ class LPEmployeeCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 24,
-              backgroundColor: _getRoleColor(employee.role).withOpacity(0.15),
+              backgroundColor: _getRoleColor(employee.role).withValues(alpha: 0.15),
               child: Text(
                 employee.name.substring(0, 1).toUpperCase(),
                 style: AppTextStyles.titleMedium.copyWith(
@@ -87,9 +87,9 @@ class LPEmployeeCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: _getRoleColor(employee.role).withOpacity(0.12),
+                color: _getRoleColor(employee.role).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: _getRoleColor(employee.role).withOpacity(0.3)),
+                border: Border.all(color: _getRoleColor(employee.role).withValues(alpha: 0.3)),
               ),
               child: Text(
                 employee.role.displayName,

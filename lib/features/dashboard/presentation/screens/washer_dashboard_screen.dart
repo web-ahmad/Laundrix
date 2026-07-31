@@ -123,12 +123,12 @@ class _WasherDashboardScreenState extends ConsumerState<WasherDashboardScreen> w
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.roleWasher.withOpacity(0.9), AppColors.roleWasher],
+          colors: [AppColors.roleWasher.withValues(alpha: 0.9), AppColors.roleWasher],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.roleWasher.withOpacity(0.3),
+            color: AppColors.roleWasher.withValues(alpha: 0.3),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -144,7 +144,7 @@ class _WasherDashboardScreenState extends ConsumerState<WasherDashboardScreen> w
           const SizedBox(height: 6),
           Text(
             'Manage the washing queue seamlessly.',
-            style: AppTextStyles.bodyMedium.copyWith(color: Colors.white.withOpacity(0.8)),
+            style: AppTextStyles.bodyMedium.copyWith(color: Colors.white.withValues(alpha: 0.8)),
           ),
           const SizedBox(height: 20),
           Row(
@@ -163,13 +163,13 @@ class _WasherDashboardScreenState extends ConsumerState<WasherDashboardScreen> w
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
+        color: Colors.white.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         children: [
           Text(value, style: AppTextStyles.titleLarge.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-          Text(label, style: AppTextStyles.bodySmall.copyWith(color: Colors.white.withOpacity(0.9))),
+          Text(label, style: AppTextStyles.bodySmall.copyWith(color: Colors.white.withValues(alpha: 0.9))),
         ],
       ),
     );

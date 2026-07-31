@@ -200,7 +200,7 @@ class _NearbyBranchesScreenState extends ConsumerState<NearbyBranchesScreen> {
                   decoration: BoxDecoration(
                     color: Theme.of(context).scaffoldBackgroundColor,
                     boxShadow: [
-                      BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, -5))
+                      BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, -5))
                     ]
                   ),
                   child: _nearbyBranches.isEmpty 

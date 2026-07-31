@@ -1,69 +1,128 @@
-# LaundryPro AI - Enterprise Laundry Management System
+# LaundryPro AI — Enterprise Laundry & Dry Cleaning Management System
 
-This is a **Flutter-first, mobile-only** SaaS platform designed for laundromats.
-The entire frontend UI/UX architecture has been completed, featuring a clean, modular structure.
+Flutter (mobile-first) SaaS platform for laundromats, with **Supabase** as the
+backend (PostgreSQL + Auth + Storage + Realtime).
 
-## How to Run the App
+---
 
-1. **Prerequisites:**
-   - Flutter SDK installed on your machine.
-   - An Android Emulator, iOS Simulator, or a physical device connected via USB/Wi-Fi debugging.
+## Setup
 
-2. **Run the App:**
-   Open your terminal in the `laundrypro` folder and run:
-   ```bash
-   flutter pub get
-   flutter run
-   ```
+```bash
+flutter pub get
+flutter run
+```
 
-## How to Login (Mock Data)
+### ⚠️ Database migration (ek baar zaroori hai)
 
-Currently, the app is completely detached from a real backend database. It uses **Mock Providers** (in-memory state) so you can test the UI without needing internet or a database.
+App chalane se pehle Supabase SQL Editor mein ye file paste kar ke run karein:
 
-When you launch the app, you will see the `LoginScreen`. You can use any credentials to log in, but for the best experience, use the following roles to see different parts of the app:
+```
+supabase/migrations/0001_foundation.sql
+```
 
-*   **Owner Login:**
-    *   **Email:** `owner@laundry.com`
-    *   **Password:** `123456`
-    *   *What it does:* Opens the full **Owner Dashboard** with AI Insights, Business Settings, and Employee Management.
+Ye migration:
+- `businesses` table banati hai (multi-tenancy ki base)
+- `business_id` / `branch_id` ko text (`'biz_1'`) se real UUID foreign keys pe migrate karti hai
+- Order number ke liye DB sequence + trigger lagati hai (duplicate order numbers rokti hai)
+- Missing columns add karti hai (branch GPS, customer default branch, order pickup date etc.)
+- **Row Level Security (RLS) ON karti hai** — is ke baghair app ki publishable key
+  se koi bhi aap ka pura database parh sakta hai
 
-*   **Manager Login:**
-    *   **Email:** `manager@laundry.com`
-    *   **Password:** `123456`
-    *   *What it does:* Opens the Manager view (can manage orders and employees, but limited settings).
+Verify karne ke liye:
 
-*   **Employee/Staff Login:**
-    *   **Email:** `staff@laundry.com`
-    *   **Password:** `123456`
-    *   *What it does:* Opens the **POS (Point of Sale)** screen directly for taking new orders.
+```sql
+select tablename, rowsecurity from pg_tables
+where schemaname = 'public' order by tablename;
+```
+Har table pe `rowsecurity = true` hona chahiye.
 
-*   **Customer Portal Login:**
-    *   **Email:** `customer@demo.com`
-    *   **Password:** `123456`
-    *   *What it does:* Opens the customer tracking portal.
+---
 
-## Next Steps: Connecting the Backend (Supabase)
+## Login
 
-To make this app functional for the real world, you need to connect it to a backend. The architecture is specifically designed for **Supabase**.
+Auth **real Supabase Auth** hai — koi mock credentials nahi. User `users` table
+mein apni row ke saath hona chahiye, aur us row ka `auth_uid` Supabase Auth user
+se match karna chahiye.
 
-Here is what you need to do next:
+| Role | `users.role` | Dashboard |
+|---|---|---|
+| Super Admin | `super_admin` | `/super-admin` |
+| Business Owner | `business_owner` | `/owner` |
+| Branch Manager | `branch_manager` | `/manager` |
+| Reception | `reception` | `/reception` |
+| Washer | `washer` | `/washer` |
+| Iron Staff | `iron_staff` | `/iron-staff` |
+| Packing Staff | `packing_staff` | `/packing` |
+| Delivery Rider | `delivery_rider` | `/delivery` |
+| Customer | `customer` | `/customer` |
 
-1.  **Create a Supabase Project:** Go to supabase.com and create a new project.
-2.  **Database Schema:** Create tables for `users`, `orders`, `customers`, `employees`, and `inventory`.
-3.  **Authentication:** Enable Email/Password auth in Supabase.
-4.  **Connect Flutter to Supabase:**
-    *   In `lib/main.dart`, uncomment and initialize Supabase:
-        ```dart
-        await Supabase.initialize(
-          url: 'YOUR_SUPABASE_URL',
-          anonKey: 'YOUR_SUPABASE_ANON_KEY',
-        );
-        ```
-5.  **Replace Mock Providers:** Go into the `lib/features/*/presentation/providers/` folders and replace the hardcoded dummy data with real Supabase database queries.
+Business Owner ke sign up karne pe us ka apna `businesses` row bhi ban jata hai.
+Staff owner ke through banta hai (Employees → Add Employee), aur automatically
+owner ke business/branch se attach hota hai.
 
-## Architecture Guide
+---
 
-This project follows **Clean Architecture** organized by feature:
-*   `lib/core/` - Global themes, routing (`app_router.dart`), and constants.
-*   `lib/features/` - Each feature (auth, dashboard, pos, orders) has its own isolated folder.
-*   `lib/shared/` - Reusable UI components like buttons and badges.
+## Architecture
+
+Feature-wise Clean Architecture:
+
+```
+lib/
+  core/
+    constants/   app_constants.dart      — app + default tenant IDs
+    router/      app_router.dart         — routes + role-based guards
+    theme/                               — light/dark theme
+  features/<feature>/
+    domain/entities/                     — plain Dart models
+    presentation/providers/              — Riverpod state + Supabase queries
+    presentation/screens/                — UI
+  shared/widgets/                        — LP* reusable components
+supabase/migrations/                     — SQL migrations
+```
+
+### Tenant scoping
+
+Har DB query business/branch se filter honi chahiye. Ye providers use karein
+(`features/auth/presentation/providers/auth_provider.dart`):
+
+| Provider | Kya deta hai |
+|---|---|
+| `currentBusinessIdProvider` | Logged-in user ka business ID |
+| `currentBranchIdProvider` | Logged-in user ka branch ID (null ho sakta hai) |
+| `scopedBranchIdProvider` | Owner/Admin ke liye `null` (saare branches), staff ke liye apna branch |
+
+Naya provider likhte waqt hamesha `.eq('business_id', _businessId)` lagayein —
+RLS second line of defence hai, pehli line query khud honi chahiye.
+
+### App startup
+
+`appStartupProvider` Supabase session restore karta hai. Splash screen is ka
+intezar karti hai — is ke baghair logged-in user bhi login screen pe chala jata hai.
+
+---
+
+## Roadmap
+
+| Phase | Kaam | Status |
+|---|---|---|
+| 1 | Foundation — multi-tenancy, session, RLS, route guards | ✅ Done |
+| 2 | POS complete — scanner, tax, coupon, split payment, PDF/thermal invoice | ⬜ |
+| 3 | Inventory + Finance real data layer | ⬜ |
+| 4 | Notifications — FCM + auto triggers | ⬜ |
+| 5 | Workforce & Payroll — salary / piece-rate / vendor | ⬜ |
+| 6 | Reports & Analytics | ⬜ |
+| 7 | CRM — complaints, tickets, loyalty, campaigns | ⬜ |
+| 8 | Security — biometric, 2FA, audit logs, offline sync | ⬜ |
+| 9 | AI features | ⬜ |
+| 10 | Branding / white-label | ⬜ |
+
+---
+
+## Notes
+
+- Maps: `flutter_map` (OpenStreetMap) — Google Maps par shift karna ho to API key chahiye.
+- Notifications: filhal WhatsApp deep-link (staff manually bhejta hai). Automatic
+  messaging ke liye WhatsApp Business API chahiye.
+- `firebase_core`, `firebase_messaging`, `mobile_scanner`, `pdf`, `printing`,
+  `hive_flutter`, `signature` — pubspec mein hain magar abhi use nahi ho rahe
+  (Phase 2–5 mein wire honge).

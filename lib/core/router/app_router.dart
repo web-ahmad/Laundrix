@@ -19,6 +19,7 @@ import '../../features/dashboard/presentation/screens/iron_staff_dashboard_scree
 import '../../features/dashboard/presentation/screens/packing_dashboard_screen.dart';
 import '../../features/dashboard/presentation/screens/delivery_dashboard_screen.dart';
 import '../../features/dashboard/presentation/screens/customer_dashboard_screen.dart';
+import '../../features/auth/domain/entities/user_entity.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/orders/presentation/screens/order_detail_screen.dart';
 import '../../features/customers/presentation/screens/customer_list_screen.dart';
@@ -110,6 +111,42 @@ class AppRoutes {
   static const String servicesPricing = '/settings/services';
 }
 
+/// Har dashboard route sirf apne role ke liye. Is ke baghair koi bhi
+/// logged-in user URL type kar ke owner dashboard khol sakta tha.
+const Map<String, List<UserRole>> _routeRoles = {
+  AppRoutes.superAdminDashboard: [UserRole.superAdmin],
+  AppRoutes.ownerDashboard: [UserRole.superAdmin, UserRole.businessOwner],
+  AppRoutes.managerDashboard: [
+    UserRole.superAdmin,
+    UserRole.businessOwner,
+    UserRole.branchManager,
+  ],
+  AppRoutes.receptionDashboard: [UserRole.branchManager, UserRole.reception],
+  AppRoutes.washerDashboard: [UserRole.branchManager, UserRole.washer],
+  AppRoutes.ironStaffDashboard: [UserRole.branchManager, UserRole.ironStaff],
+  AppRoutes.packingDashboard: [UserRole.branchManager, UserRole.packingStaff],
+  AppRoutes.deliveryDashboard: [UserRole.branchManager, UserRole.deliveryRider],
+  AppRoutes.customerDashboard: [UserRole.customer],
+};
+
+/// Sirf management roles ye screens dekh sakte hain.
+const List<String> _managementOnlyRoutes = [
+  AppRoutes.employees,
+  AppRoutes.addEmployee,
+  AppRoutes.branches,
+  AppRoutes.addBranch,
+  AppRoutes.finance,
+  AppRoutes.addExpense,
+  AppRoutes.aiInsights,
+  AppRoutes.servicesPricing,
+];
+
+const List<UserRole> _managementRoles = [
+  UserRole.superAdmin,
+  UserRole.businessOwner,
+  UserRole.branchManager,
+];
+
 final routerProvider = Provider<GoRouter>((ref) {
   final currentUser = ref.watch(currentUserProvider);
 
@@ -118,16 +155,36 @@ final routerProvider = Provider<GoRouter>((ref) {
     debugLogDiagnostics: true,
     redirect: (context, state) {
       final isLoggedIn = currentUser != null;
-      final isAuthRoute = state.matchedLocation == AppRoutes.login ||
-          state.matchedLocation == AppRoutes.register ||
-          state.matchedLocation == AppRoutes.roleSelection ||
-          state.matchedLocation == AppRoutes.forgotPassword ||
-          state.matchedLocation == AppRoutes.splash ||
-          state.matchedLocation == AppRoutes.onboarding;
+      final location = state.matchedLocation;
+      final isAuthRoute = location == AppRoutes.login ||
+          location == AppRoutes.register ||
+          location == AppRoutes.roleSelection ||
+          location == AppRoutes.forgotPassword ||
+          location == AppRoutes.splash ||
+          location == AppRoutes.onboarding;
 
-      if (!isLoggedIn && !isAuthRoute) {
-        return AppRoutes.login;
+      if (!isLoggedIn) {
+        return isAuthRoute ? null : AppRoutes.login;
       }
+
+      // Logged-in user ko auth screens pe wapas nahi jana chahiye.
+      if (location == AppRoutes.login ||
+          location == AppRoutes.register ||
+          location == AppRoutes.roleSelection) {
+        return currentUser.role.dashboardRoute;
+      }
+
+      // Role check — apna dashboard hi khul sakta hai.
+      final allowed = _routeRoles[location];
+      if (allowed != null && !allowed.contains(currentUser.role)) {
+        return currentUser.role.dashboardRoute;
+      }
+
+      if (_managementOnlyRoutes.contains(location) &&
+          !_managementRoles.contains(currentUser.role)) {
+        return currentUser.role.dashboardRoute;
+      }
+
       return null;
     },
     routes: [

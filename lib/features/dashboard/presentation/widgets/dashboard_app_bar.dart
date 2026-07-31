@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
 
 class DashboardAppBar extends ConsumerWidget {
   final String name;
@@ -100,9 +99,9 @@ class DashboardAppBar extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: roleColor.withOpacity(0.12),
+              color: roleColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: roleColor.withOpacity(0.3)),
+              border: Border.all(color: roleColor.withValues(alpha: 0.3)),
             ),
             child: Text(
               role,

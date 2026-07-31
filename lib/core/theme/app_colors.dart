@@ -93,6 +93,6 @@ class AppColors {
   static const Color roleCustomer = Color(0xFF64748B);
 
   // Glassmorphism
-  static Color glassLight = Colors.white.withOpacity(0.1);
-  static Color glassDark = Colors.white.withOpacity(0.05);
+  static Color glassLight = Colors.white.withValues(alpha: 0.1);
+  static Color glassDark = Colors.white.withValues(alpha: 0.05);
 }
