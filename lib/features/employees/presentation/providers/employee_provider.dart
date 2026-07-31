@@ -64,7 +64,12 @@ class EmployeeListNotifier extends StateNotifier<EmployeeListState> {
   }
 
   // ── Add Employee: create Supabase Auth + insert profile ─────────────────
-  Future<String?> addEmployee(UserEntity employee, String password) async {
+  Future<String?> addEmployee(
+    UserEntity employee,
+    String password, {
+    String employmentType = 'salary',
+    double monthlySalary = 0,
+  }) async {
     state = state.copyWith(isLoading: true);
     try {
       // 1. Create Supabase Auth user.
@@ -98,6 +103,8 @@ class EmployeeListNotifier extends StateNotifier<EmployeeListState> {
         'business_id': employee.businessId ?? _businessId,
         'branch_id': employee.branchId ?? _ref.read(currentBranchIdProvider),
         'is_active': employee.isActive,
+        'employment_type': employmentType,
+        'monthly_salary': monthlySalary,
         'created_at': employee.createdAt.toIso8601String(),
       }).select().single();
 

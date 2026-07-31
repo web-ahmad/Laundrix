@@ -20,6 +20,7 @@ App chalane se pehle Supabase SQL Editor mein ye file paste kar ke run karein:
 supabase/migrations/0001_foundation.sql
 supabase/migrations/0002_pos_billing.sql
 supabase/migrations/0003_inventory_finance.sql
+supabase/migrations/0004_workforce_payroll.sql
 ```
 
 Ye migration:
@@ -111,7 +112,7 @@ intezar karti hai — is ke baghair logged-in user bhi login screen pe chala jat
 | 2 | POS complete — scanner, tax, coupon, split payment, PDF/thermal invoice | ✅ Done |
 | 3 | Inventory + Finance real data layer | ✅ Done |
 | 4 | Notifications — FCM + auto triggers | ⬜ |
-| 5 | Workforce & Payroll — salary / piece-rate / vendor | ⬜ |
+| 5 | Workforce & Payroll — salary / piece-rate / vendor | ✅ Done |
 | 6 | Reports & Analytics | ⬜ |
 | 7 | CRM — complaints, tickets, loyalty, campaigns | ⬜ |
 | 8 | Security — biometric, 2FA, audit logs, offline sync | ⬜ |
@@ -133,3 +134,9 @@ intezar karti hai — is ke baghair logged-in user bhi login screen pe chala jat
 - Finance ki revenue `order_payments` se aati hai (jo waqai wasool hua), orders ke
   total se nahi — warna udhaar pe diya order bhi aamdani ban jata.
 - Excel export CSV format mein hai (Excel ise seedha kholta hai, koi extra package nahi chahiye).
+- Piece-rate ki kamai `work_assignments` se banti hai. Rate assignment ke waqt
+  snapshot ho jata hai — baad mein rate list badalne se purani kamai nahi badalti.
+- Payslip 'paid' hote hi DB trigger salary ko expense bana deta hai, warna
+  P&L mein tankhwah nazar hi nahi aati.
+- Outsourced washer bhi `suppliers` table mein hain (`supplier_type = 'service'`),
+  taake material aur service dono vendors ka dues ek hi jagah dikhe.

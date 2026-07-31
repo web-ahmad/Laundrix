@@ -9,6 +9,7 @@ import '../../../../shared/widgets/lp_text_field.dart';
 import '../../../../shared/widgets/lp_image_picker.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../workforce/domain/entities/workforce_entities.dart';
 import '../providers/employee_provider.dart';
 
 class AddEmployeeScreen extends ConsumerStatefulWidget {
@@ -27,6 +28,8 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
   final _addressController = TextEditingController();
 
   UserRole _selectedRole = UserRole.washer;
+  EmploymentType _employmentType = EmploymentType.salary;
+  final _salaryController = TextEditingController();
   File? _profileImage;
   bool _isActive = true;
   bool _isSaving = false;
@@ -38,6 +41,7 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
     _phoneController.dispose();
     _passwordController.dispose();
     _addressController.dispose();
+    _salaryController.dispose();
     super.dispose();
   }
 
@@ -63,6 +67,8 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
     final error = await ref.read(employeeListProvider.notifier).addEmployee(
       newEmployee,
       _passwordController.text,
+      employmentType: _employmentType.key,
+      monthlySalary: double.tryParse(_salaryController.text) ?? 0,
     );
 
     setState(() => _isSaving = false);
@@ -185,6 +191,65 @@ class _AddEmployeeScreenState extends ConsumerState<AddEmployeeScreen> {
                 maxLines: 2,
                 textCapitalization: TextCapitalization.sentences,
               ),
+
+              const SizedBox(height: 28),
+
+              // ── Section: Employment ─────────────────────────────────────
+              _SectionLabel(label: 'Employment'),
+              const SizedBox(height: 16),
+
+              SegmentedButton<EmploymentType>(
+                segments: const [
+                  ButtonSegment(
+                    value: EmploymentType.salary,
+                    label: Text('Salary'),
+                    icon: Icon(Icons.calendar_month_rounded, size: 16),
+                  ),
+                  ButtonSegment(
+                    value: EmploymentType.pieceRate,
+                    label: Text('Piece Rate'),
+                    icon: Icon(Icons.numbers_rounded, size: 16),
+                  ),
+                ],
+                selected: {_employmentType},
+                onSelectionChanged: (s) =>
+                    setState(() => _employmentType = s.first),
+              ),
+              const SizedBox(height: 16),
+
+              if (_employmentType == EmploymentType.salary)
+                LPTextField(
+                  controller: _salaryController,
+                  label: 'Monthly Salary',
+                  hint: 'e.g., 35000',
+                  prefixIcon: Icons.currency_rupee_rounded,
+                  keyboardType: TextInputType.number,
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.info_outline_rounded,
+                          size: 16, color: AppColors.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Kamai assign kiye gaye kaam se banegi. Rates Payroll → Piece Rates mein set karein.',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: isDark
+                                ? AppColors.textSecondaryDark
+                                : AppColors.textSecondaryLight,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
               const SizedBox(height: 28),
 

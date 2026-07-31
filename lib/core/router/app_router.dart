@@ -42,6 +42,11 @@ import '../../features/inventory/presentation/screens/inventory_screen.dart';
 import '../../features/inventory/presentation/screens/add_inventory_item_screen.dart';
 import '../../features/inventory/presentation/screens/supplier_list_screen.dart';
 import '../../features/inventory/presentation/screens/purchase_order_screen.dart';
+import '../../features/workforce/presentation/screens/payroll_screen.dart';
+import '../../features/workforce/presentation/screens/attendance_screen.dart';
+import '../../features/workforce/presentation/screens/piece_rate_screen.dart';
+import '../../features/workforce/presentation/screens/work_assignment_screen.dart';
+import '../../features/workforce/presentation/screens/vendor_work_slip_screen.dart';
 import '../../features/finance/presentation/screens/finance_screen.dart';
 import '../../features/finance/presentation/screens/add_expense_screen.dart';
 import '../../features/finance/presentation/screens/payment_method_screen.dart';
@@ -105,6 +110,11 @@ class AppRoutes {
   static const String inventory = '/inventory';
   static const String addInventory = '/inventory/add';
   static const String suppliers = '/suppliers';
+  static const String payroll = '/payroll';
+  static const String attendance = '/attendance';
+  static const String pieceRates = '/piece-rates';
+  static const String workAssignments = '/work-assignments';
+  static const String vendorWorkSlips = '/outsourced-work';
   static const String purchaseOrders = '/purchase-orders';
   static const String finance = '/finance';
   static const String addExpense = '/finance/add-expense';
@@ -148,6 +158,8 @@ const List<String> _managementOnlyRoutes = [
   AppRoutes.billingSettings,
   AppRoutes.suppliers,
   AppRoutes.purchaseOrders,
+  AppRoutes.payroll,
+  AppRoutes.pieceRates,
 ];
 
 const List<UserRole> _managementRoles = [
@@ -407,6 +419,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.purchaseOrders,
         builder: (context, state) => const PurchaseOrderScreen(),
+      ),
+
+      // Workforce & Payroll
+      GoRoute(
+        path: AppRoutes.payroll,
+        builder: (context, state) => const PayrollScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.attendance,
+        builder: (context, state) => const AttendanceScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.pieceRates,
+        builder: (context, state) => const PieceRateScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.workAssignments,
+        builder: (context, state) => const WorkAssignmentScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.vendorWorkSlips,
+        builder: (context, state) => const VendorWorkSlipScreen(),
       ),
       GoRoute(
         path: AppRoutes.finance,

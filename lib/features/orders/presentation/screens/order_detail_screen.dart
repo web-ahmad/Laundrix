@@ -15,6 +15,7 @@ import '../../../orders/presentation/providers/order_provider.dart';
 import '../../domain/entities/order_entity.dart';
 import '../../../businesses/presentation/providers/business_provider.dart';
 import '../../../invoices/domain/services/invoice_service.dart';
+import '../../../workforce/presentation/widgets/work_assignment_sheet.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
   final String orderId;
@@ -123,6 +124,16 @@ class OrderDetailScreen extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+          IconButton(
+            icon: const Icon(Icons.assignment_ind_rounded),
+            tooltip: 'Assign work',
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => WorkAssignmentSheet(orderId: order.id),
+            ),
           ),
           IconButton(
             icon: const Icon(Icons.share_rounded),
