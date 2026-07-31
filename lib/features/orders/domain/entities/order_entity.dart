@@ -216,7 +216,14 @@ class OrderEntity extends Equatable {
   final String? assignedStaffName;
   final double subtotal;
   final double discount;
+
+  /// Discount ka breakdown — reporting ke liye ke kaunsa discount kitna para.
+  final double manualDiscount;
+  final double couponDiscount;
+  final double membershipDiscount;
+
   final double tax;
+  final double taxPercent;
   final double totalAmount;
   final double paidAmount;
   final double outstandingAmount;
@@ -250,7 +257,11 @@ class OrderEntity extends Equatable {
     this.assignedStaffName,
     this.subtotal = 0,
     this.discount = 0,
+    this.manualDiscount = 0,
+    this.couponDiscount = 0,
+    this.membershipDiscount = 0,
     this.tax = 0,
+    this.taxPercent = 0,
     this.totalAmount = 0,
     this.paidAmount = 0,
     this.outstandingAmount = 0,
@@ -291,7 +302,11 @@ class OrderEntity extends Equatable {
     String? assignedStaffName,
     double? subtotal,
     double? discount,
+    double? manualDiscount,
+    double? couponDiscount,
+    double? membershipDiscount,
     double? tax,
+    double? taxPercent,
     double? totalAmount,
     double? paidAmount,
     double? outstandingAmount,
@@ -325,7 +340,11 @@ class OrderEntity extends Equatable {
       assignedStaffName: assignedStaffName ?? this.assignedStaffName,
       subtotal: subtotal ?? this.subtotal,
       discount: discount ?? this.discount,
+      manualDiscount: manualDiscount ?? this.manualDiscount,
+      couponDiscount: couponDiscount ?? this.couponDiscount,
+      membershipDiscount: membershipDiscount ?? this.membershipDiscount,
       tax: tax ?? this.tax,
+      taxPercent: taxPercent ?? this.taxPercent,
       totalAmount: totalAmount ?? this.totalAmount,
       paidAmount: paidAmount ?? this.paidAmount,
       outstandingAmount: outstandingAmount ?? this.outstandingAmount,

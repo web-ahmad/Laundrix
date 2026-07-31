@@ -18,6 +18,7 @@ App chalane se pehle Supabase SQL Editor mein ye file paste kar ke run karein:
 
 ```
 supabase/migrations/0001_foundation.sql
+supabase/migrations/0002_pos_billing.sql
 ```
 
 Ye migration:
@@ -106,7 +107,7 @@ intezar karti hai — is ke baghair logged-in user bhi login screen pe chala jat
 | Phase | Kaam | Status |
 |---|---|---|
 | 1 | Foundation — multi-tenancy, session, RLS, route guards | ✅ Done |
-| 2 | POS complete — scanner, tax, coupon, split payment, PDF/thermal invoice | ⬜ |
+| 2 | POS complete — scanner, tax, coupon, split payment, PDF/thermal invoice | ✅ Done |
 | 3 | Inventory + Finance real data layer | ⬜ |
 | 4 | Notifications — FCM + auto triggers | ⬜ |
 | 5 | Workforce & Payroll — salary / piece-rate / vendor | ⬜ |
@@ -123,6 +124,6 @@ intezar karti hai — is ke baghair logged-in user bhi login screen pe chala jat
 - Maps: `flutter_map` (OpenStreetMap) — Google Maps par shift karna ho to API key chahiye.
 - Notifications: filhal WhatsApp deep-link (staff manually bhejta hai). Automatic
   messaging ke liye WhatsApp Business API chahiye.
-- `firebase_core`, `firebase_messaging`, `mobile_scanner`, `pdf`, `printing`,
-  `hive_flutter`, `signature` — pubspec mein hain magar abhi use nahi ho rahe
-  (Phase 2–5 mein wire honge).
+- `firebase_core`, `firebase_messaging`, `hive_flutter`, `signature` — pubspec
+  mein hain magar abhi use nahi ho rahe (Phase 4–8 mein wire honge).
+- Billing settings (tax %, membership discounts, coupons): Settings → Billing & Tax.

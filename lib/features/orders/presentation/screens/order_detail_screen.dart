@@ -13,11 +13,46 @@ import '../../../../shared/widgets/lp_button.dart';
 import '../../../../shared/widgets/lp_order_status_badge.dart';
 import '../../../orders/presentation/providers/order_provider.dart';
 import '../../domain/entities/order_entity.dart';
+import '../../../businesses/presentation/providers/business_provider.dart';
+import '../../../invoices/domain/services/invoice_service.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
   final String orderId;
 
   const OrderDetailScreen({super.key, required this.orderId});
+
+  /// Print / share — teeno actions ek hi jagah, taake error handling ek hi ho.
+  Future<void> _handleInvoiceAction(
+    BuildContext context,
+    WidgetRef ref,
+    OrderEntity order,
+    String action,
+  ) async {
+    final business = ref.read(businessSettingsProvider);
+    final messenger = ScaffoldMessenger.of(context);
+
+    try {
+      switch (action) {
+        case 'print_thermal':
+          await invoiceService.printThermal(order: order, business: business);
+          break;
+        case 'print_a4':
+          await invoiceService.printA4(order: order, business: business);
+          break;
+        case 'share_pdf':
+          await invoiceService.shareInvoice(order: order, business: business);
+          break;
+      }
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Invoice nahi ban saka: $e'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,8 +85,48 @@ class OrderDetailScreen extends ConsumerWidget {
         title: Text('Order ${order.orderNumber}'),
         centerTitle: true,
         actions: [
+          // Invoice / receipt actions
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.receipt_long_rounded),
+            tooltip: 'Invoice',
+            onSelected: (action) =>
+                _handleInvoiceAction(context, ref, order, action),
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'print_thermal',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.receipt_rounded, size: 20),
+                  title: Text('Print Receipt (80mm)'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'print_a4',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.print_rounded, size: 20),
+                  title: Text('Print Invoice (A4)'),
+                ),
+              ),
+              PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'share_pdf',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.picture_as_pdf_rounded, size: 20),
+                  title: Text('Send Invoice PDF'),
+                  subtitle: Text('WhatsApp, Email, ...',
+                      style: TextStyle(fontSize: 11)),
+                ),
+              ),
+            ],
+          ),
           IconButton(
             icon: const Icon(Icons.share_rounded),
+            tooltip: 'WhatsApp status update',
             onPressed: () async {
               final itemsList = order.garments.map((g) => '- ${g.quantity}x ${g.category} (${g.serviceType})').join('\n');
               final text = 'Hello ${order.customerName},\n\nYour LaundryPro order #${order.orderNumber} is currently ${order.status.label}.\n\nOrder Details:\n$itemsList\n\nTotal: Rs. ${order.totalAmount}\n\nThank you for choosing us!';
@@ -100,11 +175,8 @@ class OrderDetailScreen extends ConsumerWidget {
                     label: 'Print Thermal',
                     prefixIcon: Icons.print_rounded,
                     backgroundColor: isDark ? AppColors.surfaceDark2 : AppColors.surfaceLight2,
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Printing to thermal printer...')),
-                      );
-                    },
+                    onPressed: () => _handleInvoiceAction(
+                        context, ref, order, 'print_thermal'),
                   ),
                 ),
                 const SizedBox(width: 12),

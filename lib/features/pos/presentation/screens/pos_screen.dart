@@ -13,6 +13,7 @@ import '../../../orders/domain/entities/order_entity.dart';
 import '../../../orders/presentation/providers/order_provider.dart';
 import '../../../../shared/services/connectivity_provider.dart';
 import '../../../../shared/widgets/offline_banner.dart';
+import 'scanner_screen.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -28,6 +29,36 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  /// Barcode/QR scan kar ke seedha us order ki detail kholta hai.
+  Future<void> _scanAndOpenOrder() async {
+    final code = await ScannerScreen.open(
+      context,
+      title: 'Scan Order',
+      subtitle: 'Order tag ka barcode ya QR camera ke saamne rakhein',
+    );
+
+    if (code == null || !mounted) return;
+
+    final order = await ref.read(orderListProvider.notifier).findByCode(code);
+
+    if (!mounted) return;
+
+    if (order == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Is code ka koi order nahi mila: $code'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
+      return;
+    }
+
+    context.push('/order/${order.id}');
   }
 
   @override
@@ -160,7 +191,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     icon: Icons.qr_code_scanner_rounded,
                     color: AppColors.accent,
                     isDark: isDark,
-                    onTap: () {},
+                    onTap: _scanAndOpenOrder,
                   ),
                 ],
               ),

@@ -3,6 +3,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../businesses/domain/entities/business_entity.dart';
+import '../../../businesses/presentation/providers/business_provider.dart';
+import '../../../settings/domain/entities/coupon_entity.dart';
+import '../../../settings/presentation/providers/coupon_provider.dart';
 import '../../../orders/domain/entities/order_entity.dart';
 import '../../../customers/domain/entities/customer_entity.dart';
 
@@ -54,6 +58,20 @@ class CartItem {
   }
 }
 
+/// Ek payment line. Split payment ka matlab hai ek order pe kai lines —
+/// "Rs. 500 cash + Rs. 300 JazzCash".
+class CartPayment {
+  final String method;
+  final double amount;
+  final String? reference;
+
+  const CartPayment({
+    required this.method,
+    required this.amount,
+    this.reference,
+  });
+}
+
 class CartState {
   final List<CartItem> items;
   final CustomerEntity? customer;
@@ -61,11 +79,23 @@ class CartState {
   final String? serviceType;
   final DateTime? deliveryDate;
   final String? deliveryTime;
-  final double discount;
-  final String? couponCode;
+
+  /// Cashier ne haath se jo discount dala.
+  final double manualDiscount;
+
+  /// Applied coupon (agar koi ho).
+  final CouponEntity? coupon;
+  final double couponDiscount;
+
+  /// Customer ke membership tier ka discount %.
+  final double membershipPercent;
+
+  /// Business settings se aane wala tax %.
+  final double taxPercent;
+
   final String? notes;
   final String? paymentMethod;
-  final double amountPaid;
+  final List<CartPayment> payments;
   final String? assignedStaffId;
   final String? assignedStaffName;
 
@@ -76,20 +106,51 @@ class CartState {
     this.serviceType,
     this.deliveryDate,
     this.deliveryTime,
-    this.discount = 0,
-    this.couponCode,
+    this.manualDiscount = 0,
+    this.coupon,
+    this.couponDiscount = 0,
+    this.membershipPercent = 0,
+    this.taxPercent = 0,
     this.notes,
     this.paymentMethod,
-    this.amountPaid = 0,
+    this.payments = const [],
     this.assignedStaffId,
     this.assignedStaffName,
   });
 
-  double get subtotal => items.fold(0, (sum, item) => sum + item.totalPrice);
-  double get taxAmount => subtotal * 0.0;
-  double get totalAmount => subtotal - discount + taxAmount;
-  double get outstandingAmount => totalAmount - amountPaid;
   int get totalItems => items.fold(0, (sum, i) => sum + i.quantity);
+
+  double get subtotal => items.fold(0, (sum, item) => sum + item.totalPrice);
+
+  /// Membership discount subtotal pe lagta hai (coupon se pehle).
+  double get membershipDiscount =>
+      (subtotal * (membershipPercent / 100)).clamp(0, subtotal).toDouble();
+
+  /// Kul discount — manual + membership + coupon, subtotal se zyada nahi.
+  double get discount =>
+      (manualDiscount + membershipDiscount + couponDiscount)
+          .clamp(0, subtotal)
+          .toDouble();
+
+  /// Discount ke baad ki raqam, tax se pehle.
+  double get taxableAmount => (subtotal - discount).clamp(0, double.infinity).toDouble();
+
+  double get taxAmount => taxableAmount * (taxPercent / 100);
+
+  double get totalAmount => taxableAmount + taxAmount;
+
+  double get amountPaid =>
+      payments.fold(0.0, (sum, p) => sum + p.amount);
+
+  /// Jo abhi baqi hai. Zyada paid hone pe 0 (change return hota hai).
+  double get outstandingAmount =>
+      (totalAmount - amountPaid).clamp(0, double.infinity).toDouble();
+
+  /// Customer ko wapas karne wale paise.
+  double get changeDue =>
+      (amountPaid - totalAmount).clamp(0, double.infinity).toDouble();
+
+  bool get isSplitPayment => payments.length > 1;
 
   CartState copyWith({
     List<CartItem>? items,
@@ -99,11 +160,15 @@ class CartState {
     String? serviceType,
     DateTime? deliveryDate,
     String? deliveryTime,
-    double? discount,
-    String? couponCode,
+    double? manualDiscount,
+    CouponEntity? coupon,
+    bool clearCoupon = false,
+    double? couponDiscount,
+    double? membershipPercent,
+    double? taxPercent,
     String? notes,
     String? paymentMethod,
-    double? amountPaid,
+    List<CartPayment>? payments,
     String? assignedStaffId,
     String? assignedStaffName,
     bool clearAssignedStaff = false,
@@ -115,11 +180,14 @@ class CartState {
       serviceType: serviceType ?? this.serviceType,
       deliveryDate: deliveryDate ?? this.deliveryDate,
       deliveryTime: deliveryTime ?? this.deliveryTime,
-      discount: discount ?? this.discount,
-      couponCode: couponCode ?? this.couponCode,
+      manualDiscount: manualDiscount ?? this.manualDiscount,
+      coupon: clearCoupon ? null : (coupon ?? this.coupon),
+      couponDiscount: clearCoupon ? 0 : (couponDiscount ?? this.couponDiscount),
+      membershipPercent: membershipPercent ?? this.membershipPercent,
+      taxPercent: taxPercent ?? this.taxPercent,
       notes: notes ?? this.notes,
       paymentMethod: paymentMethod ?? this.paymentMethod,
-      amountPaid: amountPaid ?? this.amountPaid,
+      payments: payments ?? this.payments,
       assignedStaffId: clearAssignedStaff ? null : (assignedStaffId ?? this.assignedStaffId),
       assignedStaffName: clearAssignedStaff ? null : (assignedStaffName ?? this.assignedStaffName),
     );
@@ -127,15 +195,41 @@ class CartState {
 }
 
 class CartNotifier extends StateNotifier<CartState> {
-  CartNotifier() : super(const CartState());
-
-  void setCustomer(CustomerEntity? customer) {
-    state = customer == null
-        ? state.copyWith(clearCustomer: true)
-        : state.copyWith(customer: customer);
+  CartNotifier(this._ref) : super(const CartState()) {
+    _applyBusinessSettings();
   }
 
-  void clear() => state = const CartState();
+  final Ref _ref;
+
+  BusinessEntity get _business => _ref.read(businessSettingsProvider);
+
+  /// Tax % business settings se aata hai — har naye cart pe refresh.
+  void _applyBusinessSettings() {
+    state = state.copyWith(taxPercent: _business.taxPercent);
+  }
+
+  void setCustomer(CustomerEntity? customer) {
+    if (customer == null) {
+      state = state.copyWith(clearCustomer: true, membershipPercent: 0);
+      return;
+    }
+
+    // Membership discount customer chunte hi apply ho jata hai.
+    state = state.copyWith(
+      customer: customer,
+      membershipPercent:
+          _business.membershipDiscountPercent(customer.membershipTier),
+      taxPercent: _business.taxPercent,
+    );
+
+    // Coupon ka minimum order membership discount ke baad badal sakta hai.
+    _revalidateCoupon();
+  }
+
+  void clear() {
+    state = const CartState();
+    _applyBusinessSettings();
+  }
 
   void addItem(CartItem item) {
     final idx = state.items.indexWhere(
@@ -147,12 +241,14 @@ class CartNotifier extends StateNotifier<CartState> {
     } else {
       state = state.copyWith(items: [...state.items, item]);
     }
+    _revalidateCoupon();
   }
 
   void removeItem(String id) {
     state = state.copyWith(
       items: state.items.where((i) => i.id != id).toList(),
     );
+    _revalidateCoupon();
   }
 
   void updateItemQty(String id, int qty) {
@@ -162,6 +258,7 @@ class CartNotifier extends StateNotifier<CartState> {
     if (idx >= 0) {
       updated[idx] = updated[idx].copyWith(quantity: qty);
       state = state.copyWith(items: updated);
+      _revalidateCoupon();
     }
   }
 
@@ -196,11 +293,82 @@ class CartNotifier extends StateNotifier<CartState> {
   void setServiceType(String s) => state = state.copyWith(serviceType: s);
   void setDeliveryDate(DateTime d) => state = state.copyWith(deliveryDate: d);
   void setDeliveryTime(String t) => state = state.copyWith(deliveryTime: t);
-  void setDiscount(double a) => state = state.copyWith(discount: a);
   void setNotes(String n) => state = state.copyWith(notes: n);
   void setPaymentMethod(String m) => state = state.copyWith(paymentMethod: m);
-  void setAmountPaid(double a) => state = state.copyWith(amountPaid: a);
-  
+
+  /// Cashier ka manual discount.
+  void setDiscount(double a) {
+    state = state.copyWith(manualDiscount: a.clamp(0, double.infinity).toDouble());
+    _revalidateCoupon();
+  }
+
+  // ── Coupon ──────────────────────────────────────────────────────────────
+
+  /// Coupon lagata hai. Kamyabi pe `null`, warna error message.
+  Future<String?> applyCoupon(String code) async {
+    final result =
+        await _ref.read(couponRepositoryProvider).validate(code, state.subtotal);
+
+    if (!result.isValid) return result.error;
+
+    state = state.copyWith(
+      coupon: result.coupon,
+      couponDiscount: result.discount,
+    );
+    return null;
+  }
+
+  void removeCoupon() => state = state.copyWith(clearCoupon: true);
+
+  /// Cart badalne pe coupon ka discount dobara nikalta hai — warna Rs. 5000
+  /// ke order pe laga hua coupon Rs. 200 ke order pe bhi chipka reh jata.
+  void _revalidateCoupon() {
+    final coupon = state.coupon;
+    if (coupon == null) return;
+
+    if (coupon.validationError(state.subtotal) != null) {
+      state = state.copyWith(clearCoupon: true);
+      return;
+    }
+    state = state.copyWith(couponDiscount: coupon.discountFor(state.subtotal));
+  }
+
+  // ── Payments (single + split) ───────────────────────────────────────────
+
+  /// Simple flow — ek method, ek raqam. Purani payment lines replace hoti hain.
+  void setSinglePayment(String method, double amount) {
+    if (amount <= 0) {
+      state = state.copyWith(payments: const [], paymentMethod: method);
+      return;
+    }
+    state = state.copyWith(
+      paymentMethod: method,
+      payments: [CartPayment(method: method, amount: amount)],
+    );
+  }
+
+  /// Purane call sites ke liye — mojooda method pe raqam set karta hai.
+  void setAmountPaid(double a) =>
+      setSinglePayment(state.paymentMethod ?? 'Cash', a);
+
+  /// Split payment — ek aur line add karta hai.
+  void addPayment(String method, double amount, {String? reference}) {
+    if (amount <= 0) return;
+    state = state.copyWith(payments: [
+      ...state.payments,
+      CartPayment(method: method, amount: amount, reference: reference),
+    ]);
+  }
+
+  void removePaymentAt(int index) {
+    if (index < 0 || index >= state.payments.length) return;
+    final updated = List<CartPayment>.from(state.payments)..removeAt(index);
+    state = state.copyWith(payments: updated);
+  }
+
+  void clearPayments() => state = state.copyWith(payments: const []);
+
+
   void setAssignedStaff(String? id, String? name) {
     if (id == null) {
       state = state.copyWith(clearAssignedStaff: true);
@@ -209,11 +377,11 @@ class CartNotifier extends StateNotifier<CartState> {
     }
   }
 
-  void clearCart() => state = const CartState();
+  void clearCart() => clear();
 }
 
 final cartProvider = StateNotifierProvider<CartNotifier, CartState>((ref) {
-  return CartNotifier();
+  return CartNotifier(ref);
 });
 
 // ─── Orders list state ───────────────────────────────────────────────────────
@@ -288,7 +456,7 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
     try {
       var query = _client
           .from('orders')
-          .select('*, order_garments(*)')
+          .select('*, order_garments(*), order_payments(*)')
           .eq('business_id', _businessId);
 
       final branch = _branchScope;
@@ -341,8 +509,17 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
         'service_type': cart.serviceType ?? 'Laundry',
         'subtotal': cart.subtotal,
         'discount': cart.discount,
+        'manual_discount': cart.manualDiscount,
+        'coupon_discount': cart.couponDiscount,
+        'membership_discount': cart.membershipDiscount,
+        'coupon_code': cart.coupon?.code,
+        'coupon_id': cart.coupon?.id,
         'tax': cart.taxAmount,
+        'tax_percent': cart.taxPercent,
         'total_amount': cart.totalAmount,
+        // paid_amount / outstanding_amount order_payments ke trigger se sync
+        // hote hain; yahan initial value rakhte hain taake trigger se pehle
+        // bhi row consistent rahe.
         'paid_amount': cart.amountPaid,
         'outstanding_amount': cart.outstandingAmount,
         'notes': cart.notes,
@@ -374,6 +551,36 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
         }).toList();
 
         await _client.from('order_garments').insert(garmentRows);
+      }
+
+      // 3. Payments — split payment ki har line alag row.
+      if (cart.payments.isNotEmpty) {
+        await _client.from('order_payments').insert(
+              cart.payments
+                  .map((p) => {
+                        'order_id': orderId,
+                        'business_id': _businessId,
+                        'branch_id': resolvedBranchId,
+                        'method': p.method,
+                        'amount': p.amount,
+                        'reference': p.reference,
+                        'received_by': _ref.read(currentUserProvider)?.id,
+                      })
+                  .toList(),
+            );
+      }
+
+      // 4. Coupon redeem — DB mein atomic hai, is liye yahan sirf call.
+      //    Nakaam hone pe order phir bhi bana rehta hai (discount already
+      //    order pe likha ja chuka hai), sirf usage count nahi barhta.
+      final coupon = cart.coupon;
+      if (coupon != null) {
+        await _ref.read(couponRepositoryProvider).redeem(
+              couponId: coupon.id,
+              orderId: orderId,
+              customerId: cart.customer?.id,
+              amount: cart.couponDiscount,
+            );
       }
 
       await fetchOrders();
@@ -462,6 +669,40 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
     }
   }
 
+  /// Scan kiya hua code — QR, barcode, ya order number — se order dhoondta hai.
+  ///
+  /// Pehle mojooda list mein dekhta hai (fauran nateeja), phir DB mein.
+  Future<OrderEntity?> findByCode(String code) async {
+    final trimmed = code.trim();
+    if (trimmed.isEmpty) return null;
+
+    for (final order in state.orders) {
+      if (order.qrCode == trimmed ||
+          order.barcodeData == trimmed ||
+          order.orderNumber.toLowerCase() == trimmed.toLowerCase() ||
+          order.id == trimmed) {
+        return order;
+      }
+    }
+
+    try {
+      final data = await _client
+          .from('orders')
+          .select('*, order_garments(*), order_payments(*)')
+          .eq('business_id', _businessId)
+          .or('qr_code.eq.$trimmed,'
+              'barcode_data.eq.$trimmed,'
+              'order_number.eq.$trimmed')
+          .limit(1)
+          .maybeSingle();
+
+      if (data == null) return null;
+      return _fromMap(data);
+    } catch (_) {
+      return null;
+    }
+  }
+
   OrderEntity? getById(String id) {
     try {
       return state.orders.firstWhere((o) => o.id == id);
@@ -486,6 +727,18 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
       );
     }).toList();
 
+    final paymentsList = (data['order_payments'] as List? ?? []).map((p) {
+      return PaymentRecord(
+        id: p['id'].toString(),
+        method: p['method'] ?? '',
+        amount: (p['amount'] ?? 0).toDouble(),
+        paidAt: p['paid_at'] != null
+            ? DateTime.parse(p['paid_at'])
+            : DateTime.now(),
+        reference: p['reference'],
+      );
+    }).toList();
+
     return OrderEntity(
       id: data['id'].toString(),
       orderNumber: data['order_number'] ?? '',
@@ -498,9 +751,15 @@ class OrderListNotifier extends StateNotifier<OrderListState> {
       priority: _parsePriority(data['priority']),
       serviceType: data['service_type'],
       garments: garmentsList,
+      payments: paymentsList,
       subtotal: (data['subtotal'] ?? 0).toDouble(),
       discount: (data['discount'] ?? 0).toDouble(),
+      manualDiscount: (data['manual_discount'] ?? 0).toDouble(),
+      couponDiscount: (data['coupon_discount'] ?? 0).toDouble(),
+      membershipDiscount: (data['membership_discount'] ?? 0).toDouble(),
       tax: (data['tax'] ?? 0).toDouble(),
+      taxPercent: (data['tax_percent'] ?? 0).toDouble(),
+      couponCode: data['coupon_code'],
       totalAmount: (data['total_amount'] ?? 0).toDouble(),
       paidAmount: (data['paid_amount'] ?? 0).toDouble(),
       outstandingAmount: (data['outstanding_amount'] ?? 0).toDouble(),

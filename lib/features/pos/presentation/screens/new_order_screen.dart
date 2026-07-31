@@ -24,6 +24,8 @@ import '../../../orders/domain/entities/order_entity.dart';
 import '../../../orders/presentation/providers/order_provider.dart';
 import '../../../employees/presentation/providers/employee_provider.dart';
 import '../../../auth/domain/entities/user_entity.dart';
+import '../../../businesses/domain/entities/business_entity.dart';
+import '../../../businesses/presentation/providers/business_provider.dart';
 
 class NewOrderScreen extends ConsumerStatefulWidget {
   const NewOrderScreen({super.key});
@@ -1673,18 +1675,64 @@ class _Step4Payment extends ConsumerStatefulWidget {
 
 class _Step4PaymentState extends ConsumerState<_Step4Payment> {
   final _amountCtrl = TextEditingController();
+  final _couponCtrl = TextEditingController();
 
-  final List<Map<String, dynamic>> _paymentMethods = [
+  bool _splitMode = false;
+  bool _checkingCoupon = false;
+  String? _couponError;
+
+  // Split mode ke liye
+  String _splitMethod = 'Cash';
+  final _splitAmountCtrl = TextEditingController();
+
+  static const List<Map<String, dynamic>> _paymentMethods = [
     {'label': 'Cash', 'icon': Icons.money_rounded, 'color': AppColors.success},
     {'label': 'Card', 'icon': Icons.credit_card_rounded, 'color': AppColors.primary},
     {'label': 'JazzCash', 'icon': Icons.account_balance_wallet_rounded, 'color': Color(0xFFD62B1F)},
     {'label': 'EasyPaisa', 'icon': Icons.account_balance_wallet_rounded, 'color': Color(0xFF4CAF50)},
+    {'label': 'Bank Transfer', 'icon': Icons.account_balance_rounded, 'color': Color(0xFF6366F1)},
     {'label': 'Credit', 'icon': Icons.pending_actions_rounded, 'color': AppColors.warning},
   ];
 
   @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _couponCtrl.dispose();
+    _splitAmountCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _applyCoupon() async {
+    setState(() {
+      _checkingCoupon = true;
+      _couponError = null;
+    });
+
+    final error = await ref
+        .read(cartProvider.notifier)
+        .applyCoupon(_couponCtrl.text);
+
+    if (!mounted) return;
+    setState(() {
+      _checkingCoupon = false;
+      _couponError = error;
+    });
+
+    if (error == null) _couponCtrl.clear();
+  }
+
+  void _addSplitPayment() {
+    final amount = double.tryParse(_splitAmountCtrl.text) ?? 0;
+    if (amount <= 0) return;
+    ref.read(cartProvider.notifier).addPayment(_splitMethod, amount);
+    _splitAmountCtrl.clear();
+    FocusScope.of(context).unfocus();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider);
+    final business = ref.watch(businessSettingsProvider);
     final isDark = widget.isDark;
 
     return SingleChildScrollView(
@@ -1692,214 +1740,593 @@ class _Step4PaymentState extends ConsumerState<_Step4Payment> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Order summary
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.primary.withValues(alpha: 0.08),
-                  AppColors.primary.withValues(alpha: 0.03),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Order Summary',
-                    style: AppTextStyles.cardTitle.copyWith(
-                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
-                    )),
-                const SizedBox(height: 14),
-                _summaryRow('Customer', cart.customer?.name ?? '—', isDark),
-                _summaryRow('Items', '${cart.totalItems} garments', isDark),
-                _summaryRow('Priority', cart.priority.label, isDark),
-                if (cart.deliveryDate != null)
-                  _summaryRow('Delivery',
-                      DateFormat('d MMM yyyy').format(cart.deliveryDate!), isDark),
-                const Divider(height: 20),
-                _summaryRow('Subtotal',
-                    'Rs. ${cart.subtotal.toStringAsFixed(0)}', isDark),
-                if (cart.discount > 0)
-                  _summaryRow(
-                      'Discount', '- Rs. ${cart.discount.toStringAsFixed(0)}', isDark,
-                      valueColor: AppColors.success),
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('TOTAL',
-                        style: AppTextStyles.titleSmall.copyWith(
-                          color: isDark
-                              ? AppColors.textPrimaryDark
-                              : AppColors.textPrimaryLight,
-                        )),
-                    Text('Rs. ${cart.totalAmount.toStringAsFixed(0)}',
-                        style: AppTextStyles.headlineSmall.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w800,
-                        )),
-                  ],
+          _buildSummaryCard(cart, business, isDark),
+          const SizedBox(height: 20),
+          _buildCouponCard(cart, isDark),
+          const SizedBox(height: 20),
+
+          // ── Payment method ────────────────────────────────────────────
+          Row(
+            children: [
+              Text('Payment Method',
+                  style: AppTextStyles.cardTitle.copyWith(
+                    color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                  )),
+              const Spacer(),
+              GestureDetector(
+                onTap: () {
+                  setState(() => _splitMode = !_splitMode);
+                  // Mode badalte waqt purani lines saaf — warna dono modes
+                  // ki raqamain jama ho kar ghalat total banati hain.
+                  ref.read(cartProvider.notifier).clearPayments();
+                  _amountCtrl.clear();
+                  _splitAmountCtrl.clear();
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: _splitMode
+                        ? AppColors.primary.withValues(alpha: 0.12)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: _splitMode
+                          ? AppColors.primary
+                          : (isDark ? AppColors.borderDark : AppColors.borderLight),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.call_split_rounded,
+                          size: 14,
+                          color: _splitMode
+                              ? AppColors.primary
+                              : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                      const SizedBox(width: 5),
+                      Text('Split',
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: _splitMode
+                                ? AppColors.primary
+                                : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
+                          )),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-          ).animate().fadeIn(delay: 100.ms),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          _buildMethodGrid(cart, isDark),
 
           const SizedBox(height: 20),
 
-          // Payment method
-          Text('Payment Method',
+          if (_splitMode)
+            _buildSplitPaymentCard(cart, isDark)
+          else
+            _buildSingleAmountCard(cart, isDark),
+        ],
+      ),
+    );
+  }
+
+  // ── Order summary (discount breakdown ke saath) ───────────────────────────
+  Widget _buildSummaryCard(CartState cart, BusinessEntity business, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primary.withValues(alpha: 0.08),
+            AppColors.primary.withValues(alpha: 0.03),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Order Summary',
+              style: AppTextStyles.cardTitle.copyWith(
+                color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+              )),
+          const SizedBox(height: 14),
+          _summaryRow('Customer', cart.customer?.name ?? '—', isDark),
+          _summaryRow('Items', '${cart.totalItems} garments', isDark),
+          _summaryRow('Priority', cart.priority.label, isDark),
+          if (cart.deliveryDate != null)
+            _summaryRow('Delivery',
+                DateFormat('d MMM yyyy').format(cart.deliveryDate!), isDark),
+          const Divider(height: 20),
+          _summaryRow('Subtotal', 'Rs. ${cart.subtotal.toStringAsFixed(0)}', isDark),
+
+          if (cart.membershipDiscount > 0)
+            _summaryRow(
+                '${cart.customer?.membershipTier.label ?? 'Member'} discount '
+                '(${cart.membershipPercent.toStringAsFixed(0)}%)',
+                '- Rs. ${cart.membershipDiscount.toStringAsFixed(0)}',
+                isDark,
+                valueColor: AppColors.memberGold),
+
+          if (cart.couponDiscount > 0)
+            _summaryRow('Coupon (${cart.coupon?.code ?? ''})',
+                '- Rs. ${cart.couponDiscount.toStringAsFixed(0)}', isDark,
+                valueColor: AppColors.success),
+
+          if (cart.manualDiscount > 0)
+            _summaryRow('Discount',
+                '- Rs. ${cart.manualDiscount.toStringAsFixed(0)}', isDark,
+                valueColor: AppColors.success),
+
+          if (cart.taxPercent > 0)
+            _summaryRow(
+                '${business.taxLabel} (${cart.taxPercent.toStringAsFixed(cart.taxPercent.truncateToDouble() == cart.taxPercent ? 0 : 1)}%)',
+                'Rs. ${cart.taxAmount.toStringAsFixed(0)}',
+                isDark),
+
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('TOTAL',
+                  style: AppTextStyles.titleSmall.copyWith(
+                    color: isDark
+                        ? AppColors.textPrimaryDark
+                        : AppColors.textPrimaryLight,
+                  )),
+              Text('Rs. ${cart.totalAmount.toStringAsFixed(0)}',
+                  style: AppTextStyles.headlineSmall.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w800,
+                  )),
+            ],
+          ),
+        ],
+      ),
+    ).animate().fadeIn(delay: 100.ms);
+  }
+
+  // ── Coupon ────────────────────────────────────────────────────────────────
+  Widget _buildCouponCard(CartState cart, bool isDark) {
+    final applied = cart.coupon;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: applied != null
+              ? AppColors.success.withValues(alpha: 0.4)
+              : (isDark ? AppColors.borderDark : AppColors.borderLight),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.local_offer_rounded,
+                  size: 16,
+                  color: applied != null ? AppColors.success : AppColors.primary),
+              const SizedBox(width: 8),
+              Text('Coupon',
+                  style: AppTextStyles.cardTitle.copyWith(
+                    color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                  )),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          if (applied != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.success.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle_rounded,
+                      color: AppColors.success, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(applied.code.toUpperCase(),
+                            style: AppTextStyles.labelMedium
+                                .copyWith(color: AppColors.success)),
+                        Text(
+                            '${applied.label} · Rs. ${cart.couponDiscount.toStringAsFixed(0)} saved',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: isDark
+                                  ? AppColors.textSecondaryDark
+                                  : AppColors.textSecondaryLight,
+                            )),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    color: AppColors.error,
+                    onPressed: () {
+                      ref.read(cartProvider.notifier).removeCoupon();
+                      setState(() => _couponError = null);
+                    },
+                  ),
+                ],
+              ),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _couponCtrl,
+                    textCapitalization: TextCapitalization.characters,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Coupon code',
+                      isDense: true,
+                      filled: true,
+                      fillColor: isDark ? AppColors.surfaceDark2 : AppColors.surfaceLight2,
+                      errorText: _couponError,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                            color: isDark ? AppColors.borderDark : AppColors.borderLight),
+                      ),
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    ),
+                    onSubmitted: (_) => _applyCoupon(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                SizedBox(
+                  height: 44,
+                  child: ElevatedButton(
+                    onPressed: _checkingCoupon ? null : _applyCoupon,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: _checkingCoupon
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Text('Apply'),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    ).animate().fadeIn(delay: 150.ms);
+  }
+
+  // ── Payment method grid ───────────────────────────────────────────────────
+  Widget _buildMethodGrid(CartState cart, bool isDark) {
+    final selected = _splitMode ? _splitMethod : cart.paymentMethod;
+
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 3,
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 1.3,
+      children: _paymentMethods.map((m) {
+        final label = m['label'] as String;
+        final isSelected = selected == label;
+        final color = m['color'] as Color;
+        return GestureDetector(
+          onTap: () {
+            if (_splitMode) {
+              setState(() => _splitMethod = label);
+            } else {
+              ref.read(cartProvider.notifier).setSinglePayment(
+                    label,
+                    double.tryParse(_amountCtrl.text) ?? 0,
+                  );
+            }
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? color.withValues(alpha: 0.1)
+                  : (isDark ? AppColors.surfaceDark : AppColors.surfaceLight),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isSelected
+                    ? color
+                    : (isDark ? AppColors.borderDark : AppColors.borderLight),
+                width: isSelected ? 1.5 : 1,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(m['icon'] as IconData,
+                    color: isSelected
+                        ? color
+                        : (isDark ? AppColors.textTertiaryDark : AppColors.textTertiaryLight),
+                    size: 22),
+                const SizedBox(height: 5),
+                Text(label,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.labelSmall.copyWith(
+                      color: isSelected
+                          ? color
+                          : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    )),
+              ],
+            ),
+          ),
+        );
+      }).toList(),
+    ).animate().fadeIn(delay: 200.ms);
+  }
+
+  // ── Single payment ────────────────────────────────────────────────────────
+  Widget _buildSingleAmountCard(CartState cart, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+            color: isDark ? AppColors.borderDark : AppColors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Amount Received',
               style: AppTextStyles.cardTitle.copyWith(
                 color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
               )),
           const SizedBox(height: 12),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 3,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.3,
-            children: _paymentMethods.map((m) {
-              final label = m['label'] as String;
-              final isSelected = cart.paymentMethod == label;
-              final color = m['color'] as Color;
-              return GestureDetector(
-                onTap: () => ref.read(cartProvider.notifier).setPaymentMethod(label),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _amountCtrl,
+                  keyboardType: TextInputType.number,
+                  style: AppTextStyles.titleLarge.copyWith(
+                    color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  decoration: InputDecoration(
+                    prefixText: 'Rs. ',
+                    hintText: cart.totalAmount.toStringAsFixed(0),
+                    filled: true,
+                    fillColor: isDark ? AppColors.surfaceDark2 : AppColors.surfaceLight2,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                          color: isDark ? AppColors.borderDark : AppColors.borderLight),
+                    ),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                  onChanged: (v) {
+                    ref.read(cartProvider.notifier).setSinglePayment(
+                          cart.paymentMethod ?? 'Cash',
+                          double.tryParse(v) ?? 0,
+                        );
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              GestureDetector(
+                onTap: () {
+                  _amountCtrl.text = cart.totalAmount.toStringAsFixed(0);
+                  ref.read(cartProvider.notifier).setSinglePayment(
+                        cart.paymentMethod ?? 'Cash',
+                        cart.totalAmount,
+                      );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: isSelected
-                        ? color.withValues(alpha: 0.1)
-                        : (isDark ? AppColors.surfaceDark : AppColors.surfaceLight),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isSelected ? color : (isDark ? AppColors.borderDark : AppColors.borderLight),
-                      width: isSelected ? 1.5 : 1,
-                    ),
+                    color: AppColors.success.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(m['icon'] as IconData, color: isSelected ? color : (isDark ? AppColors.textTertiaryDark : AppColors.textTertiaryLight), size: 22),
-                      const SizedBox(height: 5),
-                      Text(label, style: AppTextStyles.labelSmall.copyWith(
-                        color: isSelected ? color : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                      )),
-                    ],
+                  child: Text('Full Pay',
+                      style: AppTextStyles.labelSmall
+                          .copyWith(color: AppColors.success)),
+                ),
+              ),
+            ],
+          ),
+          if (cart.amountPaid > 0) ...[
+            const SizedBox(height: 12),
+            _buildBalanceChip(cart, isDark),
+          ],
+        ],
+      ),
+    ).animate().fadeIn(delay: 300.ms);
+  }
+
+  // ── Split payment ─────────────────────────────────────────────────────────
+  Widget _buildSplitPaymentCard(CartState cart, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+            color: isDark ? AppColors.borderDark : AppColors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Split Payment',
+              style: AppTextStyles.cardTitle.copyWith(
+                color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+              )),
+          const SizedBox(height: 4),
+          Text('Method chun kar raqam add karein — jitni lines chahein.',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: isDark
+                    ? AppColors.textSecondaryDark
+                    : AppColors.textSecondaryLight,
+              )),
+          const SizedBox(height: 12),
+
+          // Already added lines
+          ...cart.payments.asMap().entries.map((entry) {
+            final index = entry.key;
+            final payment = entry.value;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.surfaceDark2 : AppColors.surfaceLight2,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.payments_rounded,
+                      size: 16, color: AppColors.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(payment.method,
+                        style: AppTextStyles.labelMedium.copyWith(
+                          color: isDark
+                              ? AppColors.textPrimaryDark
+                              : AppColors.textPrimaryLight,
+                        )),
                   ),
-                ),
-              );
-            }).toList(),
-          ).animate().fadeIn(delay: 200.ms),
-
-          const SizedBox(height: 20),
-
-          // Amount paid
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                  color: isDark ? AppColors.borderDark : AppColors.borderLight),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Amount Received',
-                    style: AppTextStyles.cardTitle.copyWith(
-                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
-                    )),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _amountCtrl,
-                        keyboardType: TextInputType.number,
-                        style: AppTextStyles.titleLarge.copyWith(
-                          color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        decoration: InputDecoration(
-                          prefixText: 'Rs. ',
-                          hintText: cart.totalAmount.toStringAsFixed(0),
-                          filled: true,
-                          fillColor: isDark ? AppColors.surfaceDark2 : AppColors.surfaceLight2,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: isDark ? AppColors.borderDark : AppColors.borderLight),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        ),
-                        onChanged: (v) {
-                          final a = double.tryParse(v) ?? 0;
-                          ref.read(cartProvider.notifier).setAmountPaid(a);
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    GestureDetector(
-                      onTap: () {
-                        _amountCtrl.text = cart.totalAmount.toStringAsFixed(0);
-                        ref.read(cartProvider.notifier).setAmountPaid(cart.totalAmount);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: AppColors.success.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
-                        ),
-                        child: Text('Full Pay',
-                            style: AppTextStyles.labelSmall.copyWith(
-                                color: AppColors.success)),
-                      ),
-                    ),
-                  ],
-                ),
-                if (cart.amountPaid > 0) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: cart.outstandingAmount > 0
-                          ? AppColors.warning.withValues(alpha: 0.1)
-                          : AppColors.success.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          cart.outstandingAmount > 0 ? 'Outstanding Balance' : 'Change to Return',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: cart.outstandingAmount > 0 ? AppColors.warning : AppColors.success,
-                          ),
-                        ),
-                        Text(
-                          'Rs. ${(cart.outstandingAmount > 0 ? cart.outstandingAmount : (cart.amountPaid - cart.totalAmount)).abs().toStringAsFixed(0)}',
-                          style: AppTextStyles.titleSmall.copyWith(
-                            color: cart.outstandingAmount > 0 ? AppColors.warning : AppColors.success,
-                          ),
-                        ),
-                      ],
-                    ),
+                  Text('Rs. ${payment.amount.toStringAsFixed(0)}',
+                      style: AppTextStyles.labelMedium
+                          .copyWith(color: AppColors.primary)),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    color: AppColors.error,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () =>
+                        ref.read(cartProvider.notifier).removePaymentAt(index),
                   ),
                 ],
+              ),
+            );
+          }),
+
+          // Naya line add karne ka row
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _splitAmountCtrl,
+                  keyboardType: TextInputType.number,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                  ),
+                  decoration: InputDecoration(
+                    prefixText: 'Rs. ',
+                    hintText: cart.outstandingAmount.toStringAsFixed(0),
+                    isDense: true,
+                    filled: true,
+                    fillColor: isDark ? AppColors.surfaceDark2 : AppColors.surfaceLight2,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                          color: isDark ? AppColors.borderDark : AppColors.borderLight),
+                    ),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                  onSubmitted: (_) => _addSplitPayment(),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                height: 44,
+                child: ElevatedButton.icon(
+                  onPressed: _addSplitPayment,
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: Text('Add $_splitMethod'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          if (cart.payments.isNotEmpty) ...[
+            const Divider(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Total Received',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: isDark
+                          ? AppColors.textSecondaryDark
+                          : AppColors.textSecondaryLight,
+                    )),
+                Text('Rs. ${cart.amountPaid.toStringAsFixed(0)}',
+                    style: AppTextStyles.titleSmall
+                        .copyWith(color: AppColors.primary)),
               ],
             ),
-          ).animate().fadeIn(delay: 300.ms),
+            const SizedBox(height: 10),
+            _buildBalanceChip(cart, isDark),
+          ],
+        ],
+      ),
+    ).animate().fadeIn(delay: 300.ms);
+  }
+
+  Widget _buildBalanceChip(CartState cart, bool isDark) {
+    final hasOutstanding = cart.outstandingAmount > 0;
+    final color = hasOutstanding ? AppColors.warning : AppColors.success;
+    final amount = hasOutstanding ? cart.outstandingAmount : cart.changeDue;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(hasOutstanding ? 'Outstanding Balance' : 'Change to Return',
+              style: AppTextStyles.bodySmall.copyWith(color: color)),
+          Text('Rs. ${amount.toStringAsFixed(0)}',
+              style: AppTextStyles.titleSmall.copyWith(color: color)),
         ],
       ),
     );
@@ -1912,12 +2339,15 @@ class _Step4PaymentState extends ConsumerState<_Step4Payment> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: isDark
-                    ? AppColors.textSecondaryDark
-                    : AppColors.textSecondaryLight,
-              )),
+          Expanded(
+            child: Text(label,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: isDark
+                      ? AppColors.textSecondaryDark
+                      : AppColors.textSecondaryLight,
+                )),
+          ),
+          const SizedBox(width: 12),
           Text(value,
               style: AppTextStyles.labelMedium.copyWith(
                 color: valueColor ??

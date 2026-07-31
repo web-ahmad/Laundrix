@@ -52,6 +52,7 @@ import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/settings/presentation/screens/notification_settings_screen.dart';
 import '../../features/settings/presentation/screens/printer_settings_screen.dart';
 import '../../features/settings/presentation/screens/services_pricing_screen.dart';
+import '../../features/settings/presentation/screens/billing_settings_screen.dart';
 
 class AppRoutes {
   static const String splash = '/';
@@ -109,6 +110,7 @@ class AppRoutes {
   static const String notificationSettings = '/settings/notifications';
   static const String printerSettings = '/settings/printers';
   static const String servicesPricing = '/settings/services';
+  static const String billingSettings = '/settings/billing';
 }
 
 /// Har dashboard route sirf apne role ke liye. Is ke baghair koi bhi
@@ -139,6 +141,7 @@ const List<String> _managementOnlyRoutes = [
   AppRoutes.addExpense,
   AppRoutes.aiInsights,
   AppRoutes.servicesPricing,
+  AppRoutes.billingSettings,
 ];
 
 const List<UserRole> _managementRoles = [
@@ -422,6 +425,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.servicesPricing,
         builder: (context, state) => const ServicesPricingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.billingSettings,
+        builder: (context, state) => const BillingSettingsScreen(),
       ),
     ],
 

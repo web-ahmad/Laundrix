@@ -148,6 +148,15 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 _buildDivider(isDark),
                 _buildNavTile(
+                  icon: Icons.percent_rounded,
+                  color: AppColors.primary,
+                  title: 'Billing & Tax',
+                  subtitle: 'Tax %, membership discounts, coupons',
+                  onTap: () => context.push('/settings/billing'),
+                  isDark: isDark,
+                ),
+                _buildDivider(isDark),
+                _buildNavTile(
                   icon: Icons.receipt_outlined,
                   color: AppColors.accent,
                   title: 'Invoice Templates',
