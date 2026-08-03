@@ -148,6 +148,7 @@ class ServiceListNotifier extends StateNotifier<ServiceListState> {
     return ServiceEntity(
       id: data['id'].toString(),
       businessId: data['business_id']?.toString() ?? '',
+      branchId: data['branch_id']?.toString(),
       name: data['name'] ?? '',
       category: data['category'] ?? '',
       price: (data['price'] ?? 0).toDouble(),

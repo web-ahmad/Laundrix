@@ -91,8 +91,13 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
     state = state.copyWith(isLoading: true, error: null);
     try {
       String? authUserId;
+      
+      // Auto-generate credentials based on phone if not provided
+      final cleanPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
+      final actualEmail = email != null && email.isNotEmpty ? email : '$cleanPhone@laundrypro.app';
+      final actualPassword = password != null && password.isNotEmpty ? password : cleanPhone;
 
-      if (email != null && password != null && password.isNotEmpty) {
+      if (actualEmail.isNotEmpty && actualPassword.isNotEmpty) {
         // Use an isolated client so it doesn't log the owner out
         // Creating a SupabaseClient manually defaults to memory storage, not SharedPreferences.
         final tempClient = SupabaseClient(
@@ -104,7 +109,7 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
           ),
         );
         
-        final res = await tempClient.auth.signUp(email: email, password: password);
+        final res = await tempClient.auth.signUp(email: actualEmail, password: actualPassword);
         if (res.user != null) {
           authUserId = res.user!.id;
           
@@ -113,7 +118,7 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
           // se POS se banaya gaya customer kabhi login hi nahi kar pata tha.
           await _client.from('users').insert({
             'auth_uid': authUserId,
-            'email': email,
+            'email': actualEmail,
             'name': name,
             'role': 'customer',
             'phone': phone,
@@ -129,7 +134,7 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
         'name': name,
         'phone': phone,
         'whatsapp': whatsapp ?? phone,
-        'email': email,
+        'email': actualEmail,
         'address': address,
         'google_maps_location': googleMapsLocation,
         'avatar_url': avatarUrl,

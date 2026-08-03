@@ -34,6 +34,7 @@ import '../../features/businesses/presentation/screens/branch_list_screen.dart';
 import '../../features/businesses/presentation/screens/add_edit_branch_screen.dart';
 import '../../features/customers/presentation/screens/nearby_branches_screen.dart';
 import '../../features/customers/presentation/screens/branch_detail_screen.dart';
+import '../../features/businesses/presentation/screens/add_business_screen.dart';
 import '../../features/orders/presentation/screens/online_order_scheduling_screen.dart';
 import '../../features/orders/presentation/screens/pickup_booking_screen.dart';
 import '../../features/orders/presentation/screens/order_rating_screen.dart';
@@ -107,6 +108,7 @@ class AppRoutes {
   static const String employeeDetail = '/employees/:id';
   static const String branches = '/branches';
   static const String addBranch = '/branches/add';
+  static const String addBusiness = '/businesses/add';
   static const String inventory = '/inventory';
   static const String addInventory = '/inventory/add';
   static const String suppliers = '/suppliers';
@@ -403,6 +405,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.addBranch,
         builder: (context, state) => const AddEditBranchScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.addBusiness,
+        builder: (context, state) => const AddBusinessScreen(),
       ),
       GoRoute(
         path: AppRoutes.inventory,

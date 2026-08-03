@@ -10,10 +10,13 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/lp_order_status_badge.dart';
 import '../../../../shared/widgets/lp_stat_card.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../customers/presentation/providers/customer_provider.dart';
 import '../../../customers/presentation/screens/customer_list_screen.dart';
 import '../../../finance/presentation/screens/finance_screen.dart';
+import '../../../orders/domain/entities/order_entity.dart';
 import '../../../orders/presentation/providers/order_provider.dart';
 import '../../../orders/presentation/screens/order_list_screen.dart';
+import '../../../pos/presentation/screens/scanner_screen.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
 import '../widgets/dashboard_app_bar.dart';
 import '../widgets/owner_nav_bar.dart';
@@ -47,11 +50,53 @@ class _OwnerDashboardScreenState
           SettingsScreen(),
         ],
       ),
+      floatingActionButton: _currentTab == 0 || _currentTab == 1
+          ? Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                FloatingActionButton.small(
+                  heroTag: 'scan_qr_fab_owner',
+                  onPressed: () => _scanReceipt(context, ref),
+                  backgroundColor: AppColors.secondary,
+                  foregroundColor: Colors.white,
+                  tooltip: 'Scan Receipt',
+                  child: const Icon(Icons.qr_code_scanner_rounded),
+                ),
+                const SizedBox(height: 12),
+                FloatingActionButton.extended(
+                  heroTag: 'new_order_fab_owner',
+                  onPressed: () => context.push('/pos'),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('New Order'),
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+              ],
+            )
+          : null,
       bottomNavigationBar: OwnerNavBar(
         currentIndex: _currentTab,
         onTap: (i) => setState(() => _currentTab = i),
       ),
     );
+  }
+
+  Future<void> _scanReceipt(BuildContext context, WidgetRef ref) async {
+    final code = await ScannerScreen.open(context, title: 'Scan Receipt');
+    if (code == null || code.isEmpty) return;
+    
+    if (context.mounted) {
+      final order = await ref.read(orderListProvider.notifier).findByCode(code);
+      if (order != null) {
+        context.push('/order/${order.id}');
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Order not found for code: $code')),
+          );
+        }
+      }
+    }
   }
 }
 
@@ -64,11 +109,39 @@ class _OwnerHomeTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
 
+    final orderState = ref.watch(orderListProvider);
+    final customerState = ref.watch(customerProvider);
+
+    final now = DateTime.now();
+    double todayRevenue = 0.0;
+    int activeOrdersCount = 0;
+
+    for (final order in orderState.orders) {
+      if (order.status != OrderStatus.delivered && order.status != OrderStatus.cancelled) {
+        activeOrdersCount++;
+      }
+      
+      for (final payment in order.payments) {
+        if (payment.paidAt.year == now.year &&
+            payment.paidAt.month == now.month &&
+            payment.paidAt.day == now.day) {
+          todayRevenue += payment.amount;
+        }
+      }
+    }
+
+    final totalOrdersCount = orderState.orders.length;
+    final totalCustomersCount = customerState.customers.length;
+
+    // Formatting revenue with commas
+    final formatter = RegExp(r'\B(?=(\d{3})+(?!\d))');
+    final formattedRevenue = 'Rs. ${todayRevenue.toStringAsFixed(0).replaceAll(formatter, ',')}';
+
     final stats = [
-      {'title': "Today's Revenue", 'value': 'Rs. 24,560', 'icon': Icons.payments_rounded, 'color': AppColors.primary, 'trend': 12.5},
-      {'title': 'Total Orders', 'value': '148', 'icon': Icons.receipt_long_rounded, 'color': AppColors.success, 'trend': 8.2},
-      {'title': 'Active Orders', 'value': '32', 'icon': Icons.local_laundry_service_rounded, 'color': AppColors.warning, 'trend': -2.1},
-      {'title': 'Customers', 'value': '1,204', 'icon': Icons.people_rounded, 'color': AppColors.memberPlatinum, 'trend': 5.7},
+      {'title': "Today's Revenue", 'value': formattedRevenue, 'icon': Icons.payments_rounded, 'color': AppColors.primary, 'trend': 0.0}, // Real trend requires previous day calculation, keeping 0.0 for now
+      {'title': 'Total Orders', 'value': '$totalOrdersCount', 'icon': Icons.receipt_long_rounded, 'color': AppColors.success, 'trend': 0.0},
+      {'title': 'Active Orders', 'value': '$activeOrdersCount', 'icon': Icons.local_laundry_service_rounded, 'color': AppColors.warning, 'trend': 0.0},
+      {'title': 'Customers', 'value': '$totalCustomersCount', 'icon': Icons.people_rounded, 'color': AppColors.memberPlatinum, 'trend': 0.0},
     ];
 
     return SafeArea(
@@ -122,6 +195,7 @@ class _OwnerHomeTab extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
               child: _OrderPipeline(
+                orders: orderState.orders,
                 onFilterStatus: (status) {
                   ref.read(orderListProvider.notifier).setStatusFilter(status);
                   onSeeAllOrders();
@@ -142,7 +216,10 @@ class _OwnerHomeTab extends ConsumerWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-              child: _RecentOrders(onSeeAllOrders: onSeeAllOrders).animate().fadeIn(delay: 700.ms),
+              child: _RecentOrders(
+                orders: orderState.orders,
+                onSeeAllOrders: onSeeAllOrders
+              ).animate().fadeIn(delay: 700.ms),
             ),
           ),
 
@@ -306,19 +383,35 @@ class _RevenueChart extends StatelessWidget {
 
 // Order Pipeline
 class _OrderPipeline extends StatelessWidget {
+  final List<OrderEntity> orders;
   final Function(String) onFilterStatus;
-  const _OrderPipeline({required this.onFilterStatus});
+  const _OrderPipeline({required this.orders, required this.onFilterStatus});
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    int pending = 0, washing = 0, ironing = 0, packing = 0, ready = 0;
+    for (var o in orders) {
+      if (o.status == OrderStatus.pending) {
+        pending++;
+      } else if (o.status == OrderStatus.washing) {
+        washing++;
+      } else if (o.status == OrderStatus.ironing) {
+        ironing++;
+      } else if (o.status == OrderStatus.packing) {
+        packing++;
+      } else if (o.status == OrderStatus.ready) {
+        ready++;
+      }
+    }
+
     final statuses = [
-      {'label': 'Pending', 'count': '12', 'color': AppColors.statusPending, 'key': 'pending'},
-      {'label': 'Washing', 'count': '8', 'color': AppColors.statusWashing, 'key': 'washing'},
-      {'label': 'Ironing', 'count': '5', 'color': AppColors.statusIroning, 'key': 'ironing'},
-      {'label': 'Packing', 'count': '4', 'color': AppColors.statusPacking, 'key': 'packing'},
-      {'label': 'Ready', 'count': '3', 'color': AppColors.statusReady, 'key': 'ready_for_pickup'},
+      {'label': 'Pending', 'count': pending.toString(), 'color': AppColors.statusPending, 'key': 'pending'},
+      {'label': 'Washing', 'count': washing.toString(), 'color': AppColors.statusWashing, 'key': 'washing'},
+      {'label': 'Ironing', 'count': ironing.toString(), 'color': AppColors.statusIroning, 'key': 'ironing'},
+      {'label': 'Packing', 'count': packing.toString(), 'color': AppColors.statusPacking, 'key': 'packing'},
+      {'label': 'Ready', 'count': ready.toString(), 'color': AppColors.statusReady, 'key': 'ready'},
     ];
 
     return Container(
@@ -465,20 +558,20 @@ class _QuickActions extends StatelessWidget {
 }
 
 // Recent Orders
-class _RecentOrders extends StatelessWidget {
+class _RecentOrders extends ConsumerWidget {
+  final List<OrderEntity> orders;
   final VoidCallback onSeeAllOrders;
-  const _RecentOrders({required this.onSeeAllOrders});
-
-  final _orders = const [
-    {'id': 'LPR-001234', 'customer': 'Ahmed Ali', 'items': '5 Shirts, 2 Pants', 'amount': 'Rs. 850', 'status': 'washing'},
-    {'id': 'LPR-001235', 'customer': 'Fatima Khan', 'items': '1 Abaya, 3 Dupattas', 'amount': 'Rs. 1,200', 'status': 'ready'},
-    {'id': 'LPR-001236', 'customer': 'Usman Shah', 'items': '1 Suit, 2 Shirts', 'amount': 'Rs. 2,500', 'status': 'pending'},
-    {'id': 'LPR-001237', 'customer': 'Sara Malik', 'items': '2 Blankets', 'amount': 'Rs. 600', 'status': 'ironing'},
-  ];
+  const _RecentOrders({required this.orders, required this.onSeeAllOrders});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final customerState = ref.watch(customerProvider);
+    
+    // Sort by latest and take top 5
+    final recentOrders = List<OrderEntity>.from(orders)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final displayOrders = recentOrders.take(5).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -499,9 +592,24 @@ class _RecentOrders extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        ..._orders.asMap().entries.map((entry) {
-          final o = entry.value;
-          return Container(
+        if (displayOrders.isEmpty)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Text(
+                'No orders found',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                ),
+              ),
+            ),
+          )
+        else
+          ...displayOrders.asMap().entries.map((entry) {
+            final o = entry.value;
+            final customerMatches = customerState.customers.where((c) => c.id == o.customerId).toList();
+            final customer = customerMatches.isNotEmpty ? customerMatches.first : null;
+            return Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -535,14 +643,14 @@ class _RecentOrders extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              o['customer'] as String,
+                              customer?.name ?? 'Unknown Customer',
                               style: AppTextStyles.titleSmall.copyWith(
                                 color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
                               ),
                             ),
                           ),
                           Text(
-                            o['amount'] as String,
+                            'Rs. ${o.totalAmount.toStringAsFixed(0)}',
                             style: AppTextStyles.titleSmall.copyWith(
                               color: AppColors.primary,
                               fontWeight: FontWeight.w700,
@@ -554,13 +662,13 @@ class _RecentOrders extends StatelessWidget {
                       Row(
                         children: [
                           Text(
-                            o['id'] as String,
+                            o.orderNumber,
                             style: AppTextStyles.orderNumber.copyWith(
                               color: isDark ? AppColors.textTertiaryDark : AppColors.textTertiaryLight,
                             ),
                           ),
                           const Spacer(),
-                          LPOrderStatusBadge(status: o['status'] as String),
+                          LPOrderStatusBadge(status: o.status.name),
                         ],
                       ),
                     ],

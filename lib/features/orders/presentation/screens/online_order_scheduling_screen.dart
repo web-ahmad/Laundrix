@@ -285,16 +285,20 @@ class _OnlineOrderSchedulingScreenState extends ConsumerState<OnlineOrderSchedul
     if (serviceState.isLoading && serviceState.services.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (serviceState.services.isEmpty) {
-      return const Text('No pricing data available.');
+    final branchServices = serviceState.services.where((s) {
+      return s.branchId == null || s.branchId == widget.branchId;
+    }).toList();
+
+    if (branchServices.isEmpty) {
+      return const Text('No pricing data available for this branch.');
     }
 
-    final uniqueCategories = serviceState.services.map((e) => e.category).toSet().toList();
+    final uniqueCategories = branchServices.map((e) => e.category).toSet().toList();
     if (_selectedCategory == null || !uniqueCategories.contains(_selectedCategory)) {
       _selectedCategory = uniqueCategories.first;
     }
 
-    final itemsForCategory = serviceState.services.where((e) => e.category == _selectedCategory).toList();
+    final itemsForCategory = branchServices.where((e) => e.category == _selectedCategory).toList();
     if (_selectedService == null || !itemsForCategory.map((e) => e.name).contains(_selectedService)) {
       if (itemsForCategory.isNotEmpty) {
         _selectedService = itemsForCategory.first.name;
@@ -320,7 +324,7 @@ class _OnlineOrderSchedulingScreenState extends ConsumerState<OnlineOrderSchedul
               if (v != null) {
                 setState(() {
                   _selectedCategory = v;
-                  final newItems = serviceState.services.where((e) => e.category == v).toList();
+                  final newItems = branchServices.where((e) => e.category == v).toList();
                   if (newItems.isNotEmpty) {
                     _selectedService = newItems.first.name;
                     _unitPrice = newItems.first.price;

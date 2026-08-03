@@ -95,3 +95,17 @@ final businessSettingsProvider = Provider<BusinessEntity>((ref) {
     ),
   );
 });
+
+/// Super Admin ke liye saari businesses fetch karne ka provider.
+final allBusinessesProvider = FutureProvider<List<BusinessEntity>>((ref) async {
+  try {
+    final data = await Supabase.instance.client
+        .from('businesses')
+        .select()
+        .order('created_at', ascending: false);
+
+    return (data as List).map((e) => BusinessEntity.fromMap(e)).toList();
+  } catch (_) {
+    return [];
+  }
+});

@@ -794,3 +794,19 @@ final orderListProvider =
     StateNotifierProvider<OrderListNotifier, OrderListState>((ref) {
   return OrderListNotifier(ref);
 });
+
+/// Fetch global stats for super admin
+final superAdminStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+  try {
+    final res = await Supabase.instance.client
+        .rpc('get_super_admin_stats');
+    return res as Map<String, dynamic>;
+  } catch (e) {
+    return {
+      'total_businesses': 0,
+      'total_users': 0,
+      'total_orders': 0,
+      'monthly_revenue': 0,
+    };
+  }
+});

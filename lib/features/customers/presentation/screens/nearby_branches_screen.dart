@@ -63,7 +63,9 @@ class _NearbyBranchesScreenState extends ConsumerState<NearbyBranchesScreen> {
     }
 
     try {
-      Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+      Position position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      );
       if (mounted) {
         setState(() {
           _currentPosition = position;
@@ -85,12 +87,6 @@ class _NearbyBranchesScreenState extends ConsumerState<NearbyBranchesScreen> {
         _nearbyBranches = sorted;
         _isLoading = false;
       });
-
-      if (sorted.isNotEmpty) {
-        _mapController.move(
-          LatLng(sorted.first.branch.latitude!, sorted.first.branch.longitude!), 12.0
-        );
-      }
     } else {
        setState(() {
         _isLoading = false;

@@ -140,8 +140,13 @@ class OrderDetailScreen extends ConsumerWidget {
             tooltip: 'WhatsApp status update',
             onPressed: () async {
               final itemsList = order.garments.map((g) => '- ${g.quantity}x ${g.category} (${g.serviceType})').join('\n');
-              final text = 'Hello ${order.customerName},\n\nYour LaundryPro order #${order.orderNumber} is currently ${order.status.label}.\n\nOrder Details:\n$itemsList\n\nTotal: Rs. ${order.totalAmount}\n\nThank you for choosing us!';
-              final phone = order.customerPhone != null ? order.customerPhone!.replaceAll(RegExp(r'\D'), '') : '';
+              final cleanPhone = order.customerPhone != null ? order.customerPhone!.replaceAll(RegExp(r'\D'), '') : '';
+              final text = 'Hello ${order.customerName},\n\nYour LaundryPro order #${order.orderNumber} is currently ${order.status.label}.\n\nOrder Details:\n$itemsList\n\nTotal: Rs. ${order.totalAmount}\n\n'
+                           'Track your order status on our Customer Portal:\n'
+                           'Username: $cleanPhone@laundrypro.app\n'
+                           'Password: $cleanPhone\n\n'
+                           'Thank you for choosing us!';
+              final phone = cleanPhone;
               final url = Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent(text)}');
               try {
                 await launchUrl(url, mode: LaunchMode.externalApplication);

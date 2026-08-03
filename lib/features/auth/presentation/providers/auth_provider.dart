@@ -131,25 +131,45 @@ class AuthNotifier extends StateNotifier<AsyncValue<UserEntity?>> {
         // Baaki roles default business se attach hote hain (staff owner ke
         // through banta hai, customer is brand ka customer hota hai).
         String businessId = AppConstants.defaultBusinessId;
+        
+        // For a single-brand app, we use defaultBusinessId for everyone.
+        // If you ever want multi-tenant SaaS, you would create a business here.
         if (role == AppConstants.roleBusinessOwner) {
-          final biz = await _client.from('businesses').insert({
-            'name': name,
-            'email': email,
-            'phone': phone,
-          }).select().single();
-          businessId = biz['id'].toString();
+          // Check if default business exists, if not, create it
+          try {
+            await _client.from('businesses').insert({
+              'id': businessId,
+              'name': name,
+              'email': email,
+              'phone': phone,
+            });
+          } catch (_) {
+            // Already exists
+          }
         }
 
-        await _client.from('users').insert({
-          'auth_uid': response.user!.id,
-          'email': email,
-          'name': name,
-          'role': role,
-          'phone': phone,
-          'business_id': businessId,
-          'is_active': true,
-          'created_at': DateTime.now().toIso8601String(),
-        });
+        final existingUser = await _client.from('users').select().eq('auth_uid', response.user!.id).maybeSingle();
+        
+        if (existingUser != null) {
+          await _client.from('users').update({
+            'name': name,
+            'role': role,
+            'phone': phone,
+            'business_id': businessId,
+            'is_active': true,
+          }).eq('auth_uid', response.user!.id);
+        } else {
+          await _client.from('users').insert({
+            'auth_uid': response.user!.id,
+            'email': email,
+            'name': name,
+            'role': role,
+            'phone': phone,
+            'business_id': businessId,
+            'is_active': true,
+            'created_at': DateTime.now().toIso8601String(),
+          });
+        }
 
         if (role == 'customer') {
           // Check if customer exists (from shop POS) by phone or email

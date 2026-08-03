@@ -1,11 +1,14 @@
 // lib/features/dashboard/presentation/widgets/dashboard_app_bar.dart
 
+import 'package:badges/badges.dart' as badges;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../notifications/presentation/providers/notification_provider.dart';
 
 class DashboardAppBar extends ConsumerWidget {
   final String name;
@@ -42,8 +45,39 @@ class DashboardAppBar extends ConsumerWidget {
       child: Row(
         children: [
           // Avatar
-          GestureDetector(
-            onTap: () => context.push('/profile'),
+          // Avatar with PopupMenu
+          PopupMenuButton<String>(
+            offset: const Offset(0, 50),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            onSelected: (value) async {
+              if (value == 'profile') {
+                context.push('/profile');
+              } else if (value == 'logout') {
+                await ref.read(authNotifierProvider.notifier).signOut();
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'profile',
+                child: Row(
+                  children: [
+                    Icon(Icons.person_outline),
+                    SizedBox(width: 8),
+                    Text('My Profile'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    Icon(Icons.logout, color: AppColors.error),
+                    SizedBox(width: 8),
+                    Text('Logout', style: TextStyle(color: AppColors.error)),
+                  ],
+                ),
+              ),
+            ],
             child: Container(
               width: 46,
               height: 46,
@@ -111,32 +145,45 @@ class DashboardAppBar extends ConsumerWidget {
 
           const SizedBox(width: 8),
 
-          // Notifications
-          Stack(
-            children: [
-              IconButton(
+          // Notifications — live unread badge
+          Builder(builder: (context) {
+            final unread = ref.watch(unreadCountProvider);
+            return badges.Badge(
+              showBadge: unread > 0,
+              badgeContent: Text(
+                unread > 99 ? '99+' : '$unread',
+                style: AppTextStyles.badge.copyWith(color: Colors.white, fontSize: 9),
+              ),
+              badgeStyle: const badges.BadgeStyle(
+                badgeColor: AppColors.error,
+                padding: EdgeInsets.all(4),
+              ),
+              position: badges.BadgePosition.topEnd(top: 4, end: 4),
+              child: IconButton(
                 onPressed: () => context.push('/notifications'),
                 icon: Icon(
-                  Icons.notifications_outlined,
-                  color: isDark
-                      ? AppColors.textSecondaryDark
-                      : AppColors.textSecondaryLight,
+                  unread > 0
+                      ? Icons.notifications_rounded
+                      : Icons.notifications_outlined,
+                  color: unread > 0
+                      ? AppColors.primary
+                      : (isDark
+                          ? AppColors.textSecondaryDark
+                          : AppColors.textSecondaryLight),
                 ),
               ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppColors.error,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
+            );
+          }),
+
+          // Explicit Logout Button
+          IconButton(
+            onPressed: () async {
+              await ref.read(authNotifierProvider.notifier).signOut();
+            },
+            icon: const Icon(Icons.logout_rounded, color: AppColors.error),
+            tooltip: 'Logout',
           ),
+
         ],
       ),
     );

@@ -8,7 +8,9 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../businesses/domain/entities/branch_entity.dart';
+import '../../../businesses/domain/entities/branch_entity.dart';
 import '../../../businesses/presentation/providers/branch_provider.dart';
+import '../../../settings/presentation/providers/service_provider.dart';
 import '../../../../shared/widgets/lp_button.dart';
 
 class BranchDetailScreen extends ConsumerWidget {
@@ -162,15 +164,29 @@ class BranchDetailScreen extends ConsumerWidget {
             
             Text('Available Services', style: AppTextStyles.titleMedium),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _buildServiceChip('Wash & Fold'),
-                _buildServiceChip('Dry Cleaning'),
-                _buildServiceChip('Ironing'),
-                _buildServiceChip('Premium Care'),
-              ],
+            Consumer(
+              builder: (context, ref, child) {
+                final serviceState = ref.watch(serviceProvider);
+                if (serviceState.isLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                
+                final branchServices = serviceState.services.where((s) {
+                  return s.branchId == null || s.branchId == branch.id;
+                }).toList();
+                
+                if (branchServices.isEmpty) {
+                  return const Text('No services found.');
+                }
+                
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: branchServices.map((s) {
+                    return _buildServiceChip('${s.name} (Rs ${s.price.toStringAsFixed(0)})');
+                  }).toList(),
+                );
+              },
             ),
             
             const SizedBox(height: 48),

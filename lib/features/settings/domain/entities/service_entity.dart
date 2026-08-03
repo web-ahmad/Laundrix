@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 class ServiceEntity extends Equatable {
   final String id;
   final String businessId;
+  final String? branchId;
   final String name;      // e.g., "Shirt"
   final String category;  // e.g., "Wash & Iron", "Dry Clean"
   final double price;
@@ -12,6 +13,7 @@ class ServiceEntity extends Equatable {
   const ServiceEntity({
     required this.id,
     required this.businessId,
+    this.branchId,
     required this.name,
     required this.category,
     required this.price,
@@ -20,11 +22,12 @@ class ServiceEntity extends Equatable {
   });
 
   @override
-  List<Object?> get props => [id, businessId, name, category, price, isActive];
+  List<Object?> get props => [id, businessId, branchId, name, category, price, isActive];
 
   ServiceEntity copyWith({
     String? id,
     String? businessId,
+    String? branchId,
     String? name,
     String? category,
     double? price,
@@ -34,6 +37,7 @@ class ServiceEntity extends Equatable {
     return ServiceEntity(
       id: id ?? this.id,
       businessId: businessId ?? this.businessId,
+      branchId: branchId ?? this.branchId,
       name: name ?? this.name,
       category: category ?? this.category,
       price: price ?? this.price,

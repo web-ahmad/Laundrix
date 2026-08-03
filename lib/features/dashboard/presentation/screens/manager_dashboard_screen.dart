@@ -8,6 +8,7 @@ import '../../../../shared/widgets/lp_order_list_card.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../orders/domain/entities/order_entity.dart';
 import '../../../orders/presentation/providers/order_provider.dart';
+import '../../../pos/presentation/screens/scanner_screen.dart';
 import '../widgets/dashboard_app_bar.dart';
 
 class ManagerDashboardScreen extends ConsumerWidget {
@@ -96,7 +97,47 @@ class ManagerDashboardScreen extends ConsumerWidget {
           ],
         ),
       ),
+      floatingActionButton: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          FloatingActionButton.small(
+            heroTag: 'scan_qr_fab_manager',
+            onPressed: () => _scanReceipt(context, ref),
+            backgroundColor: AppColors.secondary,
+            foregroundColor: Colors.white,
+            tooltip: 'Scan Receipt',
+            child: const Icon(Icons.qr_code_scanner_rounded),
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton.extended(
+            heroTag: 'new_order_fab_manager',
+            onPressed: () => context.push('/pos'),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('New Order'),
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+          ),
+        ],
+      ),
     );
+  }
+
+  Future<void> _scanReceipt(BuildContext context, WidgetRef ref) async {
+    final code = await ScannerScreen.open(context, title: 'Scan Receipt');
+    if (code == null || code.isEmpty) return;
+    
+    if (context.mounted) {
+      final order = await ref.read(orderListProvider.notifier).findByCode(code);
+      if (order != null) {
+        context.push('/order/${order.id}');
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Order not found for code: $code')),
+          );
+        }
+      }
+    }
   }
 
   Widget _buildRoleCard(BuildContext context, bool isDark, int assignedCount) {
