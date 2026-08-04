@@ -54,7 +54,7 @@ class _WhatsAppSettingsScreenState extends ConsumerState<WhatsAppSettingsScreen>
             ),
             const SizedBox(height: 32),
             LPButton(
-              text: 'Save WhatsApp Settings',
+              label: 'Save WhatsApp Settings',
               onPressed: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('WhatsApp Settings saved successfully')),

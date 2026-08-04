@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/lp_button.dart';
-import '../../../businesses/presentation/providers/business_provider.dart';
+import '../../../businesses/presentation/providers/branch_provider.dart';
 import '../providers/catalog_provider.dart';
 import '../../domain/entities/service_category_entity.dart';
 import '../../domain/entities/item_entity.dart';
@@ -144,7 +144,7 @@ class _ServicesPricingScreenState extends ConsumerState<ServicesPricingScreen> w
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final state = ref.watch(catalogProvider);
-    final branches = ref.watch(businessSettingsProvider).branches;
+    final branches = ref.watch(branchListProvider).branches;
 
     if (state.isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));

@@ -57,7 +57,7 @@ class _ReceiptSettingsScreenState extends ConsumerState<ReceiptSettingsScreen> {
             ),
             const SizedBox(height: 32),
             LPButton(
-              text: 'Save Receipt Settings',
+              label: 'Save Receipt Settings',
               onPressed: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Settings saved successfully')),
