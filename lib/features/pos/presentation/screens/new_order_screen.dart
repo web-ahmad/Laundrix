@@ -17,7 +17,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/lp_button.dart';
 import '../../../../shared/widgets/lp_image_picker.dart';
-import '../../../settings/presentation/providers/service_provider.dart';
+import '../../../settings/presentation/providers/catalog_provider.dart';
 import '../../../customers/domain/entities/customer_entity.dart';
 import '../../../customers/presentation/providers/customer_provider.dart';
 import '../../../orders/domain/entities/order_entity.dart';
@@ -637,18 +637,21 @@ class _Step2Garments extends ConsumerStatefulWidget {
 }
 
 class _Step2GarmentsState extends ConsumerState<_Step2Garments> {
-  String? _selectedCategory;
-  String? _selectedService;
+  String? _selectedCategoryId;
+  String? _selectedItemId;
   double _unitPrice = 0;
   File? _itemImage;
 
   void _addItem() {
-    if (_selectedCategory == null || _selectedService == null) return;
+    if (_selectedCategoryId == null || _selectedItemId == null) return;
     
+    final catName = ref.read(catalogProvider).categories.firstWhere((c) => c.id == _selectedCategoryId).name;
+    final itemName = ref.read(catalogProvider).items.firstWhere((i) => i.id == _selectedItemId).name;
+
     final item = CartItem(
       id: const Uuid().v4(),
-      category: _selectedCategory!,     // Maps to the Service Category (e.g., Wash)
-      serviceType: _selectedService!,   // Maps to the Service Name (e.g., Shirt)
+      category: catName,     
+      serviceType: itemName,   
       quantity: 1,
       unitPrice: _unitPrice,
       beforePhotoPath: _itemImage?.path,
@@ -658,7 +661,7 @@ class _Step2GarmentsState extends ConsumerState<_Step2Garments> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$_selectedCategory ($_selectedService) added to order'),
+        content: Text('$catName ($itemName) added to order'),
         backgroundColor: AppColors.success,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 1),
@@ -671,31 +674,34 @@ class _Step2GarmentsState extends ConsumerState<_Step2Garments> {
   @override
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider);
-    final serviceState = ref.watch(serviceProvider);
+    final catalogState = ref.watch(catalogProvider);
+    final branchId = ref.watch(currentBranchIdProvider);
 
-    if (serviceState.isLoading && serviceState.services.isEmpty) {
+    if (catalogState.isLoading && catalogState.categories.isEmpty) {
       return const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()));
     }
 
-    if (serviceState.services.isEmpty) {
+    if (catalogState.categories.isEmpty) {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(32.0),
-          child: Text('No services found. Please add services in Settings -> Services & Pricing.'),
+          child: Text('No categories found. Please setup Catalog in Settings.'),
         ),
       );
     }
 
-    final uniqueCategories = serviceState.services.map((e) => e.category).toSet().toList();
-    if (_selectedCategory == null || !uniqueCategories.contains(_selectedCategory)) {
-      _selectedCategory = uniqueCategories.first;
+    // Default category selection
+    if (_selectedCategoryId == null || !catalogState.categories.any((c) => c.id == _selectedCategoryId)) {
+      _selectedCategoryId = catalogState.categories.first.id;
     }
 
-    final itemsForCategory = serviceState.services.where((e) => e.category == _selectedCategory).toList();
-    if (_selectedService == null || !itemsForCategory.map((e) => e.name).contains(_selectedService)) {
+    // Default item selection
+    final itemsForCategory = catalogState.items.where((i) => i.categoryId == _selectedCategoryId).toList();
+    if (_selectedItemId == null || !itemsForCategory.any((i) => i.id == _selectedItemId)) {
       if (itemsForCategory.isNotEmpty) {
-        _selectedService = itemsForCategory.first.name;
-        _unitPrice = itemsForCategory.first.price;
+        _selectedItemId = itemsForCategory.first.id;
+        final priceObj = catalogState.branchPrices.where((p) => p.branchId == branchId && p.itemId == _selectedItemId).firstOrNull;
+        _unitPrice = priceObj?.price ?? 0;
       }
     }
 
@@ -732,21 +738,23 @@ class _Step2GarmentsState extends ConsumerState<_Step2Garments> {
                   height: 38,
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
-                    itemCount: uniqueCategories.length,
+                    itemCount: catalogState.categories.length,
                     itemBuilder: (context, i) {
-                      final cat = uniqueCategories[i];
-                      final selected = _selectedCategory == cat;
+                      final cat = catalogState.categories[i];
+                      final selected = _selectedCategoryId == cat.id;
                       return GestureDetector(
                         onTap: () {
                           setState(() {
-                            _selectedCategory = cat;
+                            _selectedCategoryId = cat.id;
                             // Reset selected service when category changes
-                            final newItems = serviceState.services.where((e) => e.category == cat).toList();
+                            final newItems = catalogState.items.where((e) => e.categoryId == cat.id).toList();
                             if (newItems.isNotEmpty) {
-                              _selectedService = newItems.first.name;
-                              _unitPrice = newItems.first.price;
+                              _selectedItemId = newItems.first.id;
+                              final priceObj = catalogState.branchPrices.where((p) => p.branchId == branchId && p.itemId == _selectedItemId).firstOrNull;
+                              _unitPrice = priceObj?.price ?? 0;
                             } else {
-                              _selectedService = null;
+                              _selectedItemId = null;
+                              _unitPrice = 0;
                             }
                           });
                         },
@@ -762,7 +770,7 @@ class _Step2GarmentsState extends ConsumerState<_Step2Garments> {
                             ),
                           ),
                           child: Text(
-                            cat,
+                            cat.name,
                             style: AppTextStyles.labelSmall.copyWith(
                               color: selected ? Colors.white : (widget.isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
                             ),
@@ -782,7 +790,7 @@ class _Step2GarmentsState extends ConsumerState<_Step2Garments> {
                     )),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: _selectedService,
+                  value: _selectedItemId,
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: widget.isDark ? AppColors.surfaceDark2 : AppColors.surfaceLight2,
@@ -797,14 +805,14 @@ class _Step2GarmentsState extends ConsumerState<_Step2Garments> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   ),
                   items: itemsForCategory
-                      .map((s) => DropdownMenuItem(value: s.name, child: Text(s.name)))
+                      .map((s) => DropdownMenuItem(value: s.id, child: Text(s.name)))
                       .toList(),
                   onChanged: (v) {
                     if (v != null) {
                       setState(() {
-                        _selectedService = v;
-                        final svc = itemsForCategory.firstWhere((e) => e.name == v);
-                        _unitPrice = svc.price;
+                        _selectedItemId = v;
+                        final priceObj = catalogState.branchPrices.where((p) => p.branchId == branchId && p.itemId == _selectedItemId).firstOrNull;
+                        _unitPrice = priceObj?.price ?? 0;
                       });
                     }
                   },

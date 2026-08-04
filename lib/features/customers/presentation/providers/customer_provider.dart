@@ -94,12 +94,19 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
       
       // Auto-generate credentials based on phone if not provided
       final cleanPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
-      final actualEmail = email != null && email.isNotEmpty ? email : '$cleanPhone@laundrypro.app';
-      final actualPassword = password != null && password.isNotEmpty ? password : cleanPhone;
+      
+      // Spec: Username = phone or LDY-<4 digit>. Let's use LDY-<4 digit> if phone is short, otherwise phone.
+      final actualUsername = cleanPhone.length > 4 ? cleanPhone : 'LDY-${(1000 + DateTime.now().millisecond % 9000)}';
+      
+      // Spec: password = random 6 chars
+      final actualPassword = password != null && password.isNotEmpty 
+          ? password 
+          : (100000 + DateTime.now().microsecond % 900000).toString(); // 6 digits
+
+      final actualEmail = email != null && email.isNotEmpty ? email : '$actualUsername@laundrypro.app';
 
       if (actualEmail.isNotEmpty && actualPassword.isNotEmpty) {
         // Use an isolated client so it doesn't log the owner out
-        // Creating a SupabaseClient manually defaults to memory storage, not SharedPreferences.
         final tempClient = SupabaseClient(
           AppConstants.supabaseUrl,
           AppConstants.supabaseAnonKey,
@@ -113,9 +120,6 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
         if (res.user != null) {
           authUserId = res.user!.id;
           
-          // Add them to users table so they get the 'customer' role
-          // auth_uid se link hota hai — pehle 'id' set hota tha, jis ki wajah
-          // se POS se banaya gaya customer kabhi login hi nahi kar pata tha.
           await _client.from('users').insert({
             'auth_uid': authUserId,
             'email': actualEmail,
@@ -135,6 +139,8 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
         'phone': phone,
         'whatsapp': whatsapp ?? phone,
         'email': actualEmail,
+        'username': actualUsername,
+        // password_hash is managed by auth.users, but we can store it here too if needed. We'll skip for now.
         'address': address,
         'google_maps_location': googleMapsLocation,
         'avatar_url': avatarUrl,
@@ -146,6 +152,7 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
         'total_spending': 0,
         'outstanding_balance': 0,
         'total_orders': 0,
+        'source': 'counter',
         'created_at': DateTime.now().toIso8601String(),
       };
       
@@ -155,7 +162,10 @@ class CustomerNotifier extends StateNotifier<CustomerState> {
 
       final inserted = await _client.from('customers').insert(insertData).select().single();
 
-      final customer = _fromMap(inserted);
+      var customer = _fromMap(inserted);
+      // Attach the tempPassword for WhatsApp messaging
+      customer = customer.copyWith(tempPassword: actualPassword);
+
       state = state.copyWith(
         customers: [customer, ...state.customers],
         isLoading: false,

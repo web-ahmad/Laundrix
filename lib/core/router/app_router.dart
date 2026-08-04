@@ -34,6 +34,7 @@ import '../../features/businesses/presentation/screens/branch_list_screen.dart';
 import '../../features/businesses/presentation/screens/add_edit_branch_screen.dart';
 import '../../features/customers/presentation/screens/nearby_branches_screen.dart';
 import '../../features/customers/presentation/screens/branch_detail_screen.dart';
+import '../../features/businesses/presentation/screens/business_details_screen.dart';
 import '../../features/businesses/presentation/screens/add_business_screen.dart';
 import '../../features/orders/presentation/screens/online_order_scheduling_screen.dart';
 import '../../features/orders/presentation/screens/pickup_booking_screen.dart';
@@ -61,6 +62,8 @@ import '../../features/settings/presentation/screens/notification_settings_scree
 import '../../features/settings/presentation/screens/printer_settings_screen.dart';
 import '../../features/settings/presentation/screens/services_pricing_screen.dart';
 import '../../features/settings/presentation/screens/billing_settings_screen.dart';
+import '../../features/settings/presentation/screens/receipt_settings_screen.dart';
+import '../../features/settings/presentation/screens/whatsapp_settings_screen.dart';
 
 class AppRoutes {
   static const String splash = '/';
@@ -109,6 +112,7 @@ class AppRoutes {
   static const String branches = '/branches';
   static const String addBranch = '/branches/add';
   static const String addBusiness = '/businesses/add';
+  static const String businessDetail = '/businesses/:id';
   static const String inventory = '/inventory';
   static const String addInventory = '/inventory/add';
   static const String suppliers = '/suppliers';
@@ -127,6 +131,8 @@ class AppRoutes {
   static const String printerSettings = '/settings/printers';
   static const String servicesPricing = '/settings/services';
   static const String billingSettings = '/settings/billing';
+  static const String receiptSettings = '/settings/receipt';
+  static const String whatsappSettings = '/settings/whatsapp';
 }
 
 /// Har dashboard route sirf apne role ke liye. Is ke baghair koi bhi
@@ -411,6 +417,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const AddBusinessScreen(),
       ),
       GoRoute(
+        path: AppRoutes.businessDetail,
+        builder: (context, state) => BusinessDetailsScreen(
+          businessId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.inventory,
         builder: (context, state) => const InventoryScreen(),
       ),
@@ -483,6 +495,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.billingSettings,
         builder: (context, state) => const BillingSettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.receiptSettings,
+        builder: (context, state) => const ReceiptSettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.whatsappSettings,
+        builder: (context, state) => const WhatsAppSettingsScreen(),
       ),
     ],
 

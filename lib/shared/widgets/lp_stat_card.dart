@@ -50,7 +50,7 @@ class LPStatCard extends StatelessWidget {
           ],
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -67,7 +67,7 @@ class LPStatCard extends StatelessWidget {
                 if (trend != null) _buildTrendBadge(),
               ],
             ),
-            const SizedBox(height: 12),
+            const Spacer(),
             if (isLoading)
               Container(
                 width: 80,
@@ -88,7 +88,7 @@ class LPStatCard extends StatelessWidget {
                   ),
                 ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.3, end: 0),
               ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             Text(
               title,
               style: AppTextStyles.statLabel.copyWith(

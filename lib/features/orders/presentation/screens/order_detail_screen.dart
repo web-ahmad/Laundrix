@@ -14,6 +14,7 @@ import '../../../../shared/widgets/lp_order_status_badge.dart';
 import '../../../orders/presentation/providers/order_provider.dart';
 import '../../domain/entities/order_entity.dart';
 import '../../../businesses/presentation/providers/business_provider.dart';
+import '../../../customers/presentation/providers/customer_provider.dart';
 import '../../../invoices/domain/services/invoice_service.dart';
 import '../../../workforce/presentation/widgets/work_assignment_sheet.dart';
 
@@ -141,11 +142,22 @@ class OrderDetailScreen extends ConsumerWidget {
             onPressed: () async {
               final itemsList = order.garments.map((g) => '- ${g.quantity}x ${g.category} (${g.serviceType})').join('\n');
               final cleanPhone = order.customerPhone != null ? order.customerPhone!.replaceAll(RegExp(r'\D'), '') : '';
-              final text = 'Hello ${order.customerName},\n\nYour LaundryPro order #${order.orderNumber} is currently ${order.status.label}.\n\nOrder Details:\n$itemsList\n\nTotal: Rs. ${order.totalAmount}\n\n'
+              
+              // Get actual credentials if available from newly created customer
+              final customer = order.customerId != null ? ref.read(customerProvider.notifier).getById(order.customerId!) : null;
+              final username = customer?.email ?? '$cleanPhone@laundrypro.app';
+              final password = customer?.tempPassword;
+              
+              String text = 'Hello ${order.customerName},\n\nYour LaundryPro order #${order.orderNumber} is currently ${order.status.label}.\n\nOrder Details:\n$itemsList\n\nTotal: Rs. ${order.totalAmount}\n\n'
                            'Track your order status on our Customer Portal:\n'
-                           'Username: $cleanPhone@laundrypro.app\n'
-                           'Password: $cleanPhone\n\n'
-                           'Thank you for choosing us!';
+                           'Username: $username\n';
+              if (password != null) {
+                text += 'Password: $password\n\n';
+              } else {
+                text += '\n'; // If not a new customer, password is not shown again for security
+              }
+              text += 'Thank you for choosing us!';
+
               final phone = cleanPhone;
               final url = Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent(text)}');
               try {
@@ -169,7 +181,13 @@ class OrderDetailScreen extends ConsumerWidget {
               child: Center(
                 child: Container(
                   constraints: const BoxConstraints(maxWidth: 400),
-                  child: _ReceiptCard(order: order, isDark: isDark),
+                  child: Column(
+                    children: [
+                      _ReceiptCard(order: order, isDark: isDark),
+                      const SizedBox(height: 32),
+                      _StatusTimeline(history: order.statusHistory, isDark: isDark),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -509,6 +527,87 @@ class _ReceiptCard extends StatelessWidget {
             height: 1,
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _StatusTimeline extends StatelessWidget {
+  final List<dynamic> history;
+  final bool isDark;
+
+  const _StatusTimeline({required this.history, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    if (history.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.surfaceDark : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Order Timeline', style: AppTextStyles.titleMedium),
+          const SizedBox(height: 16),
+          ...history.reversed.map((h) {
+            final hMap = h as Map<String, dynamic>;
+            final statusStr = hMap['status'] as String? ?? 'unknown';
+            final dateStr = hMap['at'] as String?;
+            final byStr = hMap['by'] as String?;
+            
+            final status = OrderStatus.values.firstWhere(
+              (e) => e.name == statusStr || e.key == statusStr, 
+              orElse: () => OrderStatus.pending
+            );
+            DateTime? date;
+            if (dateStr != null) {
+              date = DateTime.tryParse(dateStr);
+            }
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 4, right: 16),
+                    width: 12,
+                    height: 12,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(status.label, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
+                        if (date != null)
+                          Text(DateFormat('dd MMM yyyy, HH:mm').format(date), 
+                               style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondaryLight)),
+                        if (byStr != null)
+                          Text('By: $byStr', 
+                               style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondaryLight, fontSize: 10)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

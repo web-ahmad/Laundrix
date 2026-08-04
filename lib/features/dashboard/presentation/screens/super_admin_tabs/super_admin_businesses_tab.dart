@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
@@ -81,7 +83,7 @@ class SuperAdminBusinessesTab extends ConsumerWidget {
                     ),
                   ],
                 ),
-                trailing: _buildActionMenu(context, b),
+                trailing: _buildActionMenu(context, ref, b),
                 onTap: () {
                   // View action
                 },
@@ -95,22 +97,53 @@ class SuperAdminBusinessesTab extends ConsumerWidget {
     );
   }
 
-  Widget _buildActionMenu(BuildContext context, BusinessEntity business) {
+  Widget _buildActionMenu(BuildContext context, WidgetRef ref, BusinessEntity business) {
     return PopupMenuButton<String>(
       icon: const Icon(Icons.more_vert_rounded),
-      onSelected: (value) {
+      onSelected: (value) async {
         switch (value) {
           case 'view':
-            // Show detail sheet
+            context.push('/businesses/${business.id}');
             break;
           case 'edit':
-            // Navigate to edit screen
+            // Can be implemented later if there's an edit business screen.
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Edit business coming soon')),
+            );
             break;
           case 'suspend':
-            // Trigger suspend dialog
+            try {
+              await Supabase.instance.client
+                  .from('businesses')
+                  .update({'is_active': false})
+                  .eq('id', business.id);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Business suspended')),
+              );
+              // ignore: unused_result
+              ref.refresh(allBusinessesProvider);
+            } catch (e) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Error suspending: $e')),
+              );
+            }
             break;
           case 'delete':
-            // Trigger delete dialog
+            try {
+              await Supabase.instance.client
+                  .from('businesses')
+                  .delete()
+                  .eq('id', business.id);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Business deleted')),
+              );
+              // ignore: unused_result
+              ref.refresh(allBusinessesProvider);
+            } catch (e) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Error deleting: $e')),
+              );
+            }
             break;
         }
       },

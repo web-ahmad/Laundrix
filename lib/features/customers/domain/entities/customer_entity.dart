@@ -51,6 +51,7 @@ class CustomerEntity extends Equatable {
   final int totalOrders;
   final DateTime? lastOrderDate;
   final DateTime createdAt;
+  final String? tempPassword; // Used only once upon creation for WhatsApp
 
   const CustomerEntity({
     required this.id,
@@ -75,10 +76,11 @@ class CustomerEntity extends Equatable {
     this.totalOrders = 0,
     this.lastOrderDate,
     required this.createdAt,
+    this.tempPassword,
   });
 
   @override
-  List<Object?> get props => [id, businessId, defaultBranchId, name, phone, email, currentLatitude, currentLongitude];
+  List<Object?> get props => [id, businessId, defaultBranchId, name, phone, email, currentLatitude, currentLongitude, tempPassword];
 
   CustomerEntity copyWith({
     String? id,
@@ -101,8 +103,8 @@ class CustomerEntity extends Equatable {
     double? outstandingBalance,
     String? referralCode,
     int? totalOrders,
-    DateTime? lastOrderDate,
     DateTime? createdAt,
+    String? tempPassword,
   }) {
     return CustomerEntity(
       id: id ?? this.id,
@@ -127,6 +129,7 @@ class CustomerEntity extends Equatable {
       totalOrders: totalOrders ?? this.totalOrders,
       lastOrderDate: lastOrderDate ?? this.lastOrderDate,
       createdAt: createdAt ?? this.createdAt,
+      tempPassword: tempPassword ?? this.tempPassword,
     );
   }
 }

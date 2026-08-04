@@ -33,7 +33,7 @@ class SuperAdminDashboardTab extends ConsumerWidget {
                 crossAxisCount: 2,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                childAspectRatio: 1.15,
+                childAspectRatio: 0.9,
                 children: [
                   LPStatCard(
                     title: 'Total Businesses',
