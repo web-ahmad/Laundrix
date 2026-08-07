@@ -48,8 +48,9 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
   }
 
   void _init() {
-    final authState = _ref.read(businessSettingsProvider);
-    _businessId = authState?.id;
+    // businessSettingsProvider hamesha ek BusinessEntity deta hai (load na ho
+    // to defaults), is liye yahan null check ki zaroorat nahi.
+    _businessId = _ref.read(businessSettingsProvider).id;
     if (_businessId != null) {
       fetchCatalog();
     }

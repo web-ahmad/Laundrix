@@ -8,7 +8,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../businesses/domain/entities/branch_entity.dart';
-import '../../../businesses/domain/entities/branch_entity.dart';
 import '../../../businesses/presentation/providers/branch_provider.dart';
 import '../../../settings/presentation/providers/service_provider.dart';
 import '../../../../shared/widgets/lp_button.dart';

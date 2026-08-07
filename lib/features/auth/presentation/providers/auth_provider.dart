@@ -46,7 +46,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<UserEntity?>> {
     try {
       final data = await _client
           .from('users')
-          .select()
+          .select('*, businesses(is_active)')
           .eq('auth_uid', authUid)
           .maybeSingle();
 
@@ -54,6 +54,26 @@ class AuthNotifier extends StateNotifier<AsyncValue<UserEntity?>> {
         // Auth session to hai magar profile row nahi mili (adhura signup).
         state = const AsyncValue.data(null);
         _ref.read(currentUserProvider.notifier).state = null;
+        return;
+      }
+
+      // Band kiya hua user — ya jis ka poora business suspend hai — andar
+      // nahi aa sakta. Pehle `is_active` sirf ek nishan tha jis par kisi
+      // cheez ka amal nahi hota tha.
+      final userActive = data['is_active'] ?? true;
+      final businessActive = data['businesses'] is Map
+          ? ((data['businesses'] as Map)['is_active'] ?? true)
+          : true;
+
+      if (userActive != true || businessActive != true) {
+        await _client.auth.signOut();
+        _ref.read(currentUserProvider.notifier).state = null;
+        state = AsyncValue.error(
+          userActive != true
+              ? 'Aap ka account band kar diya gaya hai. Apne manager se rabta karein.'
+              : 'Ye business filhal suspended hai. Support se rabta karein.',
+          StackTrace.current,
+        );
         return;
       }
 

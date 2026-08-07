@@ -109,3 +109,23 @@ final allBusinessesProvider = FutureProvider<List<BusinessEntity>>((ref) async {
     return [];
   }
 });
+
+/// Business ko suspend ya bahaal karna — sirf Super Admin ke liye.
+///
+/// Kamyabi pe `null`, warna error message.
+final toggleBusinessActiveProvider =
+    Provider<Future<String?> Function(String, bool)>((ref) {
+  return (String businessId, bool isActive) async {
+    try {
+      await Supabase.instance.client
+          .from('businesses')
+          .update({'is_active': isActive}).eq('id', businessId);
+
+      ref.invalidate(allBusinessesProvider);
+      ref.invalidate(businessProvider);
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  };
+});

@@ -28,8 +28,7 @@ class SuperAdminBusinessesTab extends ConsumerWidget {
           separatorBuilder: (context, index) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final b = businesses[index];
-            // Mock status for now, since BusinessEntity doesn't have an isActive or suspended field
-            final bool isActive = true;
+            final isActive = b.isActive;
 
             return Container(
               padding: const EdgeInsets.all(16),
