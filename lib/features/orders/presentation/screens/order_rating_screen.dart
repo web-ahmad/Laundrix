@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/lp_button.dart';
 import '../../../../shared/widgets/lp_text_field.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../customers/presentation/providers/customer_portal_provider.dart';
 
 class OrderRatingScreen extends ConsumerStatefulWidget {
   final String orderId;
@@ -16,6 +17,7 @@ class OrderRatingScreen extends ConsumerStatefulWidget {
 
 class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
   int _rating = 0;
+  bool _saving = false;
   final _reviewController = TextEditingController();
 
   @override
@@ -24,19 +26,38 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
     super.dispose();
   }
 
-  void _submitRating() {
+  Future<void> _submitRating() async {
     if (_rating == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a rating')),
+        const SnackBar(content: Text('Pehle rating chunein')),
       );
       return;
     }
 
-    // TODO: Save rating in Supabase
+    setState(() => _saving = true);
+
+    // DB khud check karta hai ke order isi customer ka hai aur delivered ho
+    // chuka hai — is liye yahan sirf nateeja dikhana hai.
+    final error = await ref.read(customerOrderActionsProvider).rateOrder(
+          orderId: widget.orderId,
+          rating: _rating,
+          review: _reviewController.text.trim().isEmpty
+              ? null
+              : _reviewController.text.trim(),
+        );
+
+    if (!mounted) return;
+    setState(() => _saving = false);
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Thank you for your feedback!')),
+      SnackBar(
+        content: Text(error ?? 'Shukriya! Aap ki raye mil gayi.'),
+        backgroundColor: error != null ? AppColors.error : AppColors.success,
+        behavior: SnackBarBehavior.floating,
+      ),
     );
-    context.pop();
+
+    if (error == null) context.pop();
   }
 
   @override
@@ -61,14 +82,14 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              'How was our service?',
+              'Service kaisi rahi?',
               style: AppTextStyles.headlineSmall.copyWith(
                 color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Order ${widget.orderId}',
+              'Aap ki raye se hum behtar hote hain',
               style: AppTextStyles.bodyMedium.copyWith(
                 color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
               ),
@@ -98,8 +119,8 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
             SizedBox(
               width: double.infinity,
               child: LPButton(
-label: 'Submit Feedback',
-                onPressed: _submitRating,
+                label: _saving ? 'Bheja ja raha hai...' : 'Feedback Bhejein',
+                onPressed: _saving ? null : _submitRating,
               ),
             ),
           ],

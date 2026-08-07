@@ -235,6 +235,17 @@ class OrderEntity extends Equatable {
   final DateTime updatedAt;
   final List<Map<String, dynamic>> statusHistory;
 
+  /// Customer ki apni raye — sirf delivered order pe lag sakti hai.
+  final int? customerRating;
+  final String? customerReview;
+
+  /// Online order (customer app se) ya counter pe bana hua.
+  final bool isOnlineOrder;
+
+  /// Pickup / delivery ka pata jo customer ne diya.
+  final String? pickupAddress;
+  final String? pickupSlot;
+
   const OrderEntity({
     required this.id,
     required this.orderNumber,
@@ -272,6 +283,11 @@ class OrderEntity extends Equatable {
     required this.createdAt,
     required this.updatedAt,
     this.statusHistory = const [],
+    this.customerRating,
+    this.customerReview,
+    this.isOnlineOrder = false,
+    this.pickupAddress,
+    this.pickupSlot,
   });
 
   @override
@@ -317,6 +333,11 @@ class OrderEntity extends Equatable {
     DateTime? createdAt,
     DateTime? updatedAt,
     List<Map<String, dynamic>>? statusHistory,
+    int? customerRating,
+    String? customerReview,
+    bool? isOnlineOrder,
+    String? pickupAddress,
+    String? pickupSlot,
   }) {
     return OrderEntity(
       id: id ?? this.id,
@@ -355,6 +376,11 @@ class OrderEntity extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       statusHistory: statusHistory ?? this.statusHistory,
+      customerRating: customerRating ?? this.customerRating,
+      customerReview: customerReview ?? this.customerReview,
+      isOnlineOrder: isOnlineOrder ?? this.isOnlineOrder,
+      pickupAddress: pickupAddress ?? this.pickupAddress,
+      pickupSlot: pickupSlot ?? this.pickupSlot,
     );
   }
 }

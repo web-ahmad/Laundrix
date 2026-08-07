@@ -30,6 +30,7 @@ supabase/migrations/0010_align_to_spec.sql
 supabase/migrations/0011_nearby_branches.sql
 supabase/migrations/0012_super_admin_user_control.sql
 supabase/migrations/0013_platform_reports.sql
+supabase/migrations/0014_customer_portal.sql
 ```
 
 Ye migration:
@@ -156,3 +157,8 @@ intezar karti hai — is ke baghair logged-in user bhi login screen pe chala jat
   `order_payments` pe hai (cash-basis). Dono jaan bujh kar alag hain.
 - Super Admin ki platform report `get_platform_report()` RPC se aati hai —
   RLS use dusre business ke orders seedha nahi parhne deti, aur wo theek hai.
+- Customer portal: customer sirf apna data dekhta hai (`can_access_order()`
+  ek hi jagah tay karta hai ke kaun sa order kis ko dikhe).
+- Online order `place_online_order()` RPC se banta hai — qeemat server par
+  ginti jati hai, client se aaya hua total qabool nahi hota.
+- Customer ka data `customers.auth_uid` se milta hai, phone/email match se nahi.

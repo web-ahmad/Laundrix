@@ -34,6 +34,8 @@ import '../../features/businesses/presentation/screens/branch_list_screen.dart';
 import '../../features/businesses/presentation/screens/add_edit_branch_screen.dart';
 import '../../features/customers/presentation/screens/nearby_branches_screen.dart';
 import '../../features/customers/presentation/screens/branch_detail_screen.dart';
+import '../../features/customers/presentation/screens/my_orders_screen.dart';
+import '../../features/customers/presentation/screens/order_tracking_screen.dart';
 import '../../features/businesses/presentation/screens/business_details_screen.dart';
 import '../../features/businesses/presentation/screens/add_business_screen.dart';
 import '../../features/orders/presentation/screens/online_order_scheduling_screen.dart';
@@ -95,7 +97,8 @@ class AppRoutes {
   static const String customerDetail = '/customers/:id';
   static const String addCustomer = '/customers/add';
   static const String customerPickup = '/customer/pickup';
-  static const String customerHistory = '/customer/history';
+  static const String customerOrders = '/customer/orders';
+  static const String customerTrack = '/customer/track/:id';
   static const String customerPayments = '/customer/payments';
   static const String paymentMethod = '/payment/:id';
   static const String paymentCard = '/payment/:id/card';
@@ -153,6 +156,7 @@ const Map<String, List<UserRole>> _routeRoles = {
   AppRoutes.packingDashboard: [UserRole.branchManager, UserRole.packingStaff],
   AppRoutes.deliveryDashboard: [UserRole.branchManager, UserRole.deliveryRider],
   AppRoutes.customerDashboard: [UserRole.customer],
+  AppRoutes.customerOrders: [UserRole.customer],
 };
 
 /// Sirf management roles ye screens dekh sakte hain.
@@ -341,6 +345,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/online-order/:id',
         builder: (context, state) => OnlineOrderSchedulingScreen(
           branchId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.customerOrders,
+        builder: (context, state) => const MyOrdersScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.customerTrack,
+        builder: (context, state) => OrderTrackingScreen(
+          orderId: state.pathParameters['id']!,
         ),
       ),
       GoRoute(
