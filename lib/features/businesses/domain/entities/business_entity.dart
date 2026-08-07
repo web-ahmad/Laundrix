@@ -29,6 +29,9 @@ class BusinessEntity extends Equatable {
   final String? invoiceFooter;
   final String? receiptFooter;
 
+  /// Business chal raha hai ya suspend hai. Super Admin isay toggle karta hai.
+  final bool isActive;
+
   const BusinessEntity({
     required this.id,
     required this.name,
@@ -46,6 +49,7 @@ class BusinessEntity extends Equatable {
     this.discountPlatinum = 10,
     this.invoiceFooter,
     this.receiptFooter,
+    this.isActive = true,
   });
 
   /// Customer ke membership tier ka discount %.
@@ -83,6 +87,7 @@ class BusinessEntity extends Equatable {
       discountPlatinum: num_(data['discount_platinum'], 10),
       invoiceFooter: data['invoice_footer'],
       receiptFooter: data['receipt_footer'],
+      isActive: data['is_active'] ?? true,
     );
   }
 
@@ -97,5 +102,6 @@ class BusinessEntity extends Equatable {
         discountSilver,
         discountGold,
         discountPlatinum,
+        isActive,
       ];
 }
