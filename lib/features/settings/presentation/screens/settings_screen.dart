@@ -148,6 +148,15 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 _buildDivider(isDark),
                 _buildNavTile(
+                  icon: Icons.analytics_rounded,
+                  color: AppColors.primary,
+                  title: 'Reports & Analytics',
+                  subtitle: 'Sales, branch, staff, tax, inventory',
+                  onTap: () => context.push('/reports'),
+                  isDark: isDark,
+                ),
+                _buildDivider(isDark),
+                _buildNavTile(
                   icon: Icons.payments_rounded,
                   color: AppColors.memberGold,
                   title: 'Payroll & Attendance',

@@ -44,6 +44,7 @@ import '../../features/inventory/presentation/screens/inventory_screen.dart';
 import '../../features/inventory/presentation/screens/add_inventory_item_screen.dart';
 import '../../features/inventory/presentation/screens/supplier_list_screen.dart';
 import '../../features/inventory/presentation/screens/purchase_order_screen.dart';
+import '../../features/reports/presentation/screens/reports_screen.dart';
 import '../../features/workforce/presentation/screens/payroll_screen.dart';
 import '../../features/workforce/presentation/screens/attendance_screen.dart';
 import '../../features/workforce/presentation/screens/piece_rate_screen.dart';
@@ -116,6 +117,7 @@ class AppRoutes {
   static const String inventory = '/inventory';
   static const String addInventory = '/inventory/add';
   static const String suppliers = '/suppliers';
+  static const String reports = '/reports';
   static const String payroll = '/payroll';
   static const String attendance = '/attendance';
   static const String pieceRates = '/piece-rates';
@@ -168,6 +170,7 @@ const List<String> _managementOnlyRoutes = [
   AppRoutes.purchaseOrders,
   AppRoutes.payroll,
   AppRoutes.pieceRates,
+  AppRoutes.reports,
 ];
 
 const List<UserRole> _managementRoles = [
@@ -437,6 +440,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.purchaseOrders,
         builder: (context, state) => const PurchaseOrderScreen(),
+      ),
+
+      // Reports
+      GoRoute(
+        path: AppRoutes.reports,
+        builder: (context, state) => const ReportsScreen(),
       ),
 
       // Workforce & Payroll

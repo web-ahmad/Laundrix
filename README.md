@@ -22,6 +22,14 @@ supabase/migrations/0002_pos_billing.sql
 supabase/migrations/0003_inventory_finance.sql
 supabase/migrations/0004_workforce_payroll.sql
 supabase/migrations/0005_notifications.sql
+supabase/migrations/0006_multitenant_pricing.sql
+supabase/migrations/0007_admin_create_owner.sql
+supabase/migrations/0008_super_admin_stats.sql
+supabase/migrations/0009_saas_features.sql
+supabase/migrations/0010_align_to_spec.sql
+supabase/migrations/0011_nearby_branches.sql
+supabase/migrations/0012_super_admin_user_control.sql
+supabase/migrations/0013_platform_reports.sql
 ```
 
 Ye migration:
@@ -114,7 +122,7 @@ intezar karti hai — is ke baghair logged-in user bhi login screen pe chala jat
 | 3 | Inventory + Finance real data layer | ✅ Done |
 | 4 | Notifications — in-app Realtime, DB triggers, unread badge | 🔄 In Progress |
 | 5 | Workforce & Payroll — salary / piece-rate / vendor | ✅ Done |
-| 6 | Reports & Analytics | ⬜ |
+| 6 | Reports & Analytics | ✅ Done |
 | 7 | CRM — complaints, tickets, loyalty, campaigns | ⬜ |
 | 8 | Security — biometric, 2FA, audit logs, offline sync | ⬜ |
 | 9 | AI features | ⬜ |
@@ -141,3 +149,10 @@ intezar karti hai — is ke baghair logged-in user bhi login screen pe chala jat
   P&L mein tankhwah nazar hi nahi aati.
 - Outsourced washer bhi `suppliers` table mein hain (`supplier_type = 'service'`),
   taake material aur service dono vendors ka dues ek hi jagah dikhe.
+- Reports: 8 types (sales, branch, employee, customer, service, payment, tax,
+  inventory). Nayi report add karne ke liye `ReportRepository` mein ek builder
+  likhein jo `ReportResult` de — screen, chart, PDF aur CSV khud kaam karenge.
+- Sales report order banne ki tareekh pe hai (accrual); Finance screen
+  `order_payments` pe hai (cash-basis). Dono jaan bujh kar alag hain.
+- Super Admin ki platform report `get_platform_report()` RPC se aati hai —
+  RLS use dusre business ke orders seedha nahi parhne deti, aur wo theek hai.
