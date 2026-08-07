@@ -485,18 +485,33 @@ create table if not exists public.items (
   created_at  timestamptz not null default now()
 );
 
+-- Item ek garment hai (Shirt, Pant) jo kisi service category se juda hota hai.
+alter table public.items
+  add column if not exists category_id uuid references public.service_categories(id) on delete cascade,
+  add column if not exists icon        text;
+
+create index if not exists items_category_idx on public.items (category_id);
+
+
 create table if not exists public.branch_prices (
   id               uuid primary key default gen_random_uuid(),
   branch_id        uuid not null references public.branches(id) on delete cascade,
-  category_id      uuid not null references public.service_categories(id) on delete cascade,
+  category_id      uuid references public.service_categories(id) on delete cascade,
   item_id          uuid not null references public.items(id) on delete cascade,
   price            numeric(10,2) not null default 0,
   express_price    numeric(10,2) default 0,
   turnaround_hours int default 48,
   is_available     boolean default true,
-  created_at       timestamptz not null default now(),
-  unique (branch_id, category_id, item_id)
+  created_at       timestamptz not null default now()
 );
+
+-- category_id ab item se derive hoti hai, is liye NOT NULL nahi rehni chahiye.
+alter table public.branch_prices alter column category_id drop not null;
+
+-- Ek branch mein ek item ki ek hi qeemat.
+drop index if exists public.branch_prices_branch_category_item_key;
+create unique index if not exists branch_prices_branch_item_uniq
+  on public.branch_prices (branch_id, item_id);
 
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -2215,6 +2230,59 @@ begin
   where not exists (
     select 1 from public.services s
     where s.business_id = v_business_id and s.name = t.name and s.category = t.category
+  );
+
+  -- ── Catalog: services → items → per-branch qeemat ────────────────────────
+  -- POS, customer app aur Services & Pricing screen — teeno yehi parhte hain.
+  insert into public.service_categories (business_id, name, sort_order)
+  select v_business_id, t.name, t.ord
+  from (values ('Wash & Iron', 1), ('Iron Only', 2), ('Dry Clean', 3)) as t(name, ord)
+  where not exists (
+    select 1 from public.service_categories c
+    where c.business_id = v_business_id and c.name = t.name
+  );
+
+  insert into public.items (business_id, category_id, name, unit)
+  select v_business_id, c.id, t.item, 'piece'
+  from (values
+    ('Wash & Iron', 'Shirt'),          ('Wash & Iron', 'Pant'),
+    ('Wash & Iron', 'Shalwar Kameez'), ('Wash & Iron', 'Bedsheet'),
+    ('Iron Only',   'Shirt'),          ('Iron Only',   'Pant'),
+    ('Dry Clean',   'Coat'),           ('Dry Clean',   'Suit (2 pc)'),
+    ('Dry Clean',   'Blanket'),        ('Dry Clean',   'Curtain')
+  ) as t(cat, item)
+  join public.service_categories c
+    on c.business_id = v_business_id and c.name = t.cat
+  where not exists (
+    select 1 from public.items i
+    where i.business_id = v_business_id and i.category_id = c.id and i.name = t.item
+  );
+
+  -- Har mojooda branch ke liye qeematein
+  insert into public.branch_prices
+    (branch_id, category_id, item_id, price, turnaround_hours, is_available)
+  select b.id, i.category_id, i.id, t.price, 48, true
+  from (values
+    ('Wash & Iron', 'Shirt',          100::numeric),
+    ('Wash & Iron', 'Pant',           120::numeric),
+    ('Wash & Iron', 'Shalwar Kameez', 150::numeric),
+    ('Wash & Iron', 'Bedsheet',       200::numeric),
+    ('Iron Only',   'Shirt',           40::numeric),
+    ('Iron Only',   'Pant',            50::numeric),
+    ('Dry Clean',   'Coat',           300::numeric),
+    ('Dry Clean',   'Suit (2 pc)',    500::numeric),
+    ('Dry Clean',   'Blanket',        500::numeric),
+    ('Dry Clean',   'Curtain',        350::numeric)
+  ) as t(cat, item, price)
+  join public.service_categories c
+    on c.business_id = v_business_id and c.name = t.cat
+  join public.items i
+    on i.business_id = v_business_id and i.category_id = c.id and i.name = t.item
+  join public.branches b
+    on b.business_id = v_business_id
+  where not exists (
+    select 1 from public.branch_prices p
+    where p.branch_id = b.id and p.item_id = i.id
   );
 
   -- ── Piece rates (workers ki kamai inhi se banti hai) ─────────────────────

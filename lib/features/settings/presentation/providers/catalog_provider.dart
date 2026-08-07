@@ -76,7 +76,8 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
       final pricesRes = await _client
           .from('branch_prices')
           .select('''
-            id, branch_id, item_id, price, turnaround_hours, is_active, created_at,
+            id, branch_id, category_id, item_id, price, express_price,
+            turnaround_hours, is_available, created_at,
             branches!inner(business_id)
           ''')
           .eq('branches.business_id', _businessId!);
@@ -106,7 +107,8 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
         itemId: row['item_id'],
         price: (row['price'] as num).toDouble(),
         turnaroundHours: row['turnaround_hours'] ?? 24,
-        isActive: row['is_active'] ?? true,
+        // branch_prices mein column ka naam `is_available` hai, `is_active` nahi
+        isActive: row['is_available'] ?? true,
         createdAt: DateTime.parse(row['created_at']),
       )).toList();
       
@@ -209,53 +211,102 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
 
   // --- Branch Price Management ---
   
-  Future<void> setBranchPrice(String branchId, String itemId, double price, int turnaroundHours) async {
+  /// Kisi branch mein kisi item ki qeemat set karta hai.
+  ///
+  /// `category_id` item se khud nikalti hai — call karne wale ko dobara
+  /// bhejne ki zaroorat nahi, aur dono kabhi aapas mein ulat nahi sakte.
+  Future<String?> setBranchPrice(
+    String branchId,
+    String itemId,
+    double price,
+    int turnaroundHours, {
+    double expressPrice = 0,
+  }) async {
     try {
-      final existing = state.branchPrices.where((p) => p.branchId == branchId && p.itemId == itemId).firstOrNull;
-      if (existing != null) {
-        final res = await _client.from('branch_prices').update({
-          'price': price,
-          'turnaround_hours': turnaroundHours,
-          'is_active': true,
-        }).eq('id', existing.id).select().single();
-        
-        final updatedPrice = BranchPriceEntity(
-          id: res['id'],
-          branchId: res['branch_id'],
-          itemId: res['item_id'],
-          price: (res['price'] as num).toDouble(),
-          turnaroundHours: res['turnaround_hours'],
-          isActive: res['is_active'],
-          createdAt: DateTime.parse(res['created_at']),
-        );
-        
-        final updatedList = state.branchPrices.map((e) => e.id == existing.id ? updatedPrice : e).toList();
-        state = state.copyWith(branchPrices: updatedList);
-      } else {
-        final res = await _client.from('branch_prices').insert({
-          'branch_id': branchId,
-          'item_id': itemId,
-          'price': price,
-          'turnaround_hours': turnaroundHours,
-          'is_active': true,
-        }).select().single();
-        
-        final newPrice = BranchPriceEntity(
-          id: res['id'],
-          branchId: res['branch_id'],
-          itemId: res['item_id'],
-          price: (res['price'] as num).toDouble(),
-          turnaroundHours: res['turnaround_hours'],
-          isActive: res['is_active'],
-          createdAt: DateTime.parse(res['created_at']),
-        );
-        
-        state = state.copyWith(branchPrices: [...state.branchPrices, newPrice]);
-      }
+      final item = state.items.where((i) => i.id == itemId).firstOrNull;
+
+      final payload = {
+        'branch_id': branchId,
+        'category_id': item?.categoryId,
+        'item_id': itemId,
+        'price': price,
+        'express_price': expressPrice,
+        'turnaround_hours': turnaroundHours,
+        // Column ka naam `is_available` hai — `is_active` yahan mojood hi nahi.
+        'is_available': true,
+      };
+
+      final existing = state.branchPrices
+          .where((p) => p.branchId == branchId && p.itemId == itemId)
+          .firstOrNull;
+
+      final res = existing != null
+          ? await _client
+              .from('branch_prices')
+              .update(payload)
+              .eq('id', existing.id)
+              .select()
+              .single()
+          : await _client
+              .from('branch_prices')
+              .insert(payload)
+              .select()
+              .single();
+
+      final saved = BranchPriceEntity(
+        id: res['id'],
+        branchId: res['branch_id'],
+        itemId: res['item_id'],
+        price: (res['price'] as num).toDouble(),
+        turnaroundHours: res['turnaround_hours'] ?? 24,
+        isActive: res['is_available'] ?? true,
+        createdAt: DateTime.parse(res['created_at']),
+      );
+
+      state = state.copyWith(
+        branchPrices: existing != null
+            ? state.branchPrices
+                .map((e) => e.id == existing.id ? saved : e)
+                .toList()
+            : [...state.branchPrices, saved],
+      );
+      return null;
     } catch (e) {
       state = state.copyWith(error: e.toString());
+      return e.toString();
     }
   }
+
+  // --- Delete ---
+
+  /// Category ke saath us ke items aur prices bhi jate hain (DB cascade).
+  Future<String?> deleteCategory(String categoryId) async {
+    try {
+      await _client.from('service_categories').delete().eq('id', categoryId);
+      state = state.copyWith(
+        categories: state.categories.where((c) => c.id != categoryId).toList(),
+        items: state.items.where((i) => i.categoryId != categoryId).toList(),
+      );
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<String?> deleteItem(String itemId) async {
+    try {
+      await _client.from('items').delete().eq('id', itemId);
+      state = state.copyWith(
+        items: state.items.where((i) => i.id != itemId).toList(),
+        branchPrices:
+            state.branchPrices.where((p) => p.itemId != itemId).toList(),
+      );
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
 }
 
 final catalogProvider = StateNotifierProvider<CatalogNotifier, CatalogState>((ref) {

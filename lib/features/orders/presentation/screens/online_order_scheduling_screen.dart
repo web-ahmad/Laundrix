@@ -11,8 +11,8 @@ import '../../../../shared/widgets/lp_button.dart';
 import '../../../businesses/presentation/providers/business_provider.dart';
 import '../../../customers/domain/entities/customer_entity.dart';
 import '../../../customers/presentation/providers/customer_portal_provider.dart';
-import '../../../settings/domain/entities/service_entity.dart';
-import '../../../settings/presentation/providers/service_provider.dart';
+import '../../../settings/domain/entities/item_entity.dart';
+import '../../../settings/presentation/providers/catalog_provider.dart';
 
 /// Customer khud order deta hai.
 ///
@@ -146,7 +146,10 @@ class _OnlineOrderSchedulingScreenState
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final services = ref.watch(serviceProvider).services;
+    // Wohi catalog jo POS aur Services & Pricing screen use karte hain —
+    // pehle ye alag `services` table parhta tha, is liye shop aur customer
+    // ko alag alag qeematein nazar aati thin.
+    final catalog = ref.watch(catalogProvider);
     final business = ref.watch(businessSettingsProvider);
     final profile = ref.watch(myCustomerProfileProvider).valueOrNull;
 
@@ -171,7 +174,7 @@ class _OnlineOrderSchedulingScreenState
         children: [
           _stepLabel('1', 'Kya bhejna hai', isDark),
           const SizedBox(height: 10),
-          _itemPicker(services, isDark),
+          _itemPicker(catalog, isDark),
           if (_lines.isNotEmpty) ...[
             const SizedBox(height: 12),
             _cartCard(isDark),
@@ -251,8 +254,27 @@ class _OnlineOrderSchedulingScreenState
   }
 
   // ── Items ─────────────────────────────────────────────────────────────────
-  Widget _itemPicker(List<ServiceEntity> services, bool isDark) {
-    if (services.isEmpty) {
+  Widget _itemPicker(CatalogState catalog, bool isDark) {
+    // Is branch ki qeemat lagi hui items hi dikhani hain — jin ka rate set
+    // nahi, un ka total ghalat banega.
+    final priced = catalog.items.where((item) {
+      final price = _priceFor(catalog, item.id);
+      return price != null && price > 0;
+    }).toList();
+
+    if (catalog.isLoading && priced.isEmpty) {
+      return _shell(
+        isDark: isDark,
+        child: const Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: CircularProgressIndicator(),
+          ),
+        ),
+      );
+    }
+
+    if (priced.isEmpty) {
       return _shell(
         isDark: isDark,
         child: Row(
@@ -272,14 +294,12 @@ class _OnlineOrderSchedulingScreenState
       );
     }
 
-    // Service category ke hisab se group — "Wash & Iron", "Dry Clean" wagera.
-    final grouped = <String, List<ServiceEntity>>{};
-    for (final s in services.where((s) => s.isActive)) {
-      grouped.putIfAbsent(s.category, () => []).add(s);
-    }
-
     return Column(
-      children: grouped.entries.map((entry) {
+      children: catalog.categories.map((category) {
+        final items =
+            priced.where((i) => i.categoryId == category.id).toList();
+        if (items.isEmpty) return const SizedBox.shrink();
+
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(14),
@@ -292,14 +312,14 @@ class _OnlineOrderSchedulingScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(entry.key,
+              Text(category.name,
                   style: AppTextStyles.cardTitle.copyWith(
                     color: isDark
                         ? AppColors.textPrimaryDark
                         : AppColors.textPrimaryLight,
                   )),
               const SizedBox(height: 10),
-              ...entry.value.map((s) => _serviceRow(s, isDark)),
+              ...items.map((i) => _itemRow(category.name, i, catalog, isDark)),
             ],
           ),
         );
@@ -307,9 +327,18 @@ class _OnlineOrderSchedulingScreenState
     );
   }
 
-  Widget _serviceRow(ServiceEntity s, bool isDark) {
+  double? _priceFor(CatalogState catalog, String itemId) {
+    return catalog.branchPrices
+        .where((p) => p.branchId == widget.branchId && p.itemId == itemId)
+        .firstOrNull
+        ?.price;
+  }
+
+  Widget _itemRow(
+      String categoryName, ItemEntity item, CatalogState catalog, bool isDark) {
+    final price = _priceFor(catalog, item.id) ?? 0;
     final index = _lines.indexWhere(
-        (l) => l.service == s.category && l.garment == s.name);
+        (l) => l.service == categoryName && l.garment == item.name);
     final qty = index >= 0 ? _lines[index].quantity : 0;
 
     return Padding(
@@ -320,13 +349,13 @@ class _OnlineOrderSchedulingScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.name,
+                Text(item.name,
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: isDark
                           ? AppColors.textPrimaryDark
                           : AppColors.textPrimaryLight,
                     )),
-                Text('Rs. ${s.price.toStringAsFixed(0)} per piece',
+                Text('Rs. ${price.toStringAsFixed(0)} per piece',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: isDark
                           ? AppColors.textSecondaryDark
@@ -339,9 +368,9 @@ class _OnlineOrderSchedulingScreenState
             OutlinedButton(
               onPressed: () => setState(() {
                 _lines.add(_CartLine(
-                  service: s.category,
-                  garment: s.name,
-                  unitPrice: s.price,
+                  service: categoryName,
+                  garment: item.name,
+                  unitPrice: price,
                 ));
                 _error = null;
               }),
@@ -356,8 +385,7 @@ class _OnlineOrderSchedulingScreenState
               children: [
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.remove_circle_outline_rounded,
-                      size: 20),
+                  icon: const Icon(Icons.remove_circle_outline_rounded, size: 20),
                   color: AppColors.primary,
                   onPressed: () => setState(() {
                     if (_lines[index].quantity > 1) {
@@ -379,11 +407,9 @@ class _OnlineOrderSchedulingScreenState
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon:
-                      const Icon(Icons.add_circle_outline_rounded, size: 20),
+                  icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
                   color: AppColors.primary,
-                  onPressed: () =>
-                      setState(() => _lines[index].quantity++),
+                  onPressed: () => setState(() => _lines[index].quantity++),
                 ),
               ],
             ),
