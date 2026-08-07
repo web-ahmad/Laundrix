@@ -2069,6 +2069,92 @@ create policy "public_assets_delete" on storage.objects for delete to authentica
 
 
 -- ════════════════════════════════════════════════════════════════════════════
+--  SECTION 15b — PURANE SCHEMA KE SAATH COMPATIBILITY
+-- ════════════════════════════════════════════════════════════════════════════
+--
+--  Aap ke database mein pehle se kuch columns ho sakte hain jo is app ke
+--  purane version ne banaye thay — jaise `inventory.item_name` jo NOT NULL
+--  hai, jab ke ab `name` istemal hota hai. Aisa har column har insert ko rok
+--  deta hai.
+--
+--  Yahan sirf UN columns ki NOT NULL pabandi hataayi jati hai jo ye app ab
+--  likhti hi nahi. Jo columns app waqai bharti hai (jaise `branches.name`,
+--  `customers.name`) wo NOT NULL hi rehte hain.
+--
+--  Koi column delete nahi hota, koi data zaya nahi hota.
+
+do $$
+declare
+  r      record;
+  spec   record;
+  legacy text;
+begin
+  for spec in
+    select * from (values
+      ('businesses', array['id','name','legal_name','phone','email','address',
+                           'logo_url','currency','tax_percent','tax_label',
+                           'tax_inclusive','discount_silver','discount_gold',
+                           'discount_platinum','invoice_footer','receipt_footer',
+                           'owner_id','is_active','created_at','updated_at']),
+      ('branches',   array['id','business_id','name','branch_code','address','city',
+                           'state','postal_code','phone','whatsapp','email',
+                           'is_franchise','manager_id','status','business_hours',
+                           'images','latitude','longitude','google_place_id',
+                           'created_at','updated_at']),
+      ('users',      array['id','auth_uid','email','name','phone','avatar_url','role',
+                           'business_id','branch_id','is_active','employment_type',
+                           'monthly_salary','joining_date','cnic','emergency_contact',
+                           'bank_account','created_at']),
+      ('services',   array['id','business_id','branch_id','name','category','price',
+                           'is_active','created_at']),
+      ('inventory',  array['id','business_id','branch_id','name','category','unit',
+                           'stock','low_stock_threshold','unit_cost','supplier_id',
+                           'image_url','notes','is_active','created_at','updated_at']),
+      ('coupons',    array['id','business_id','branch_id','code','description',
+                           'discount_type','value','min_order_total','max_discount',
+                           'valid_from','valid_until','usage_limit','used_count',
+                           'per_customer_limit','is_active','created_at']),
+      ('piece_rates', array['id','business_id','employee_id','garment_category',
+                            'work_type','rate','is_active','created_at'])
+    ) as t(tbl, cols)
+  loop
+    if to_regclass('public.' || spec.tbl) is null then continue; end if;
+
+    for r in
+      select column_name
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name   = spec.tbl
+        and is_nullable  = 'NO'
+        and column_default is null
+        and not (column_name = any (spec.cols))
+    loop
+      execute format('alter table public.%I alter column %I drop not null',
+                     spec.tbl, r.column_name);
+      raise notice 'Purana column relax kiya: %.%', spec.tbl, r.column_name;
+    end loop;
+  end loop;
+end $$;
+
+
+-- Purane `item_name` aur naye `name` ko aapas mein sync kar dete hain, taake
+-- dono naam wale columns khali na rahen.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'inventory'
+      and column_name = 'item_name'
+  ) then
+    execute 'update public.inventory set name = item_name
+             where name is null and item_name is not null';
+    execute 'update public.inventory set item_name = name
+             where item_name is null and name is not null';
+  end if;
+end $$;
+
+
+-- ════════════════════════════════════════════════════════════════════════════
 --  SECTION 16 — SEED DATA
 -- ════════════════════════════════════════════════════════════════════════════
 
