@@ -55,15 +55,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (success) {
       final user = ref.read(currentUserProvider);
+
       if (user != null) {
         context.go(user.role.dashboardRoute);
-      } else {
-        context.go(_role.dashboardRoute);
+        return;
       }
-    } else {
+
+      // Auth to ho gaya magar profile load nahi hui. Dashboard pe bhejne ka
+      // koi faida nahi — router foran login pe wapas phenk dega aur user ko
+      // sirf ek khali loop nazar aata hai. Asli wajah dikhayein.
+      final authState = ref.read(authNotifierProvider);
+      final reason = authState.hasError
+          ? '${authState.error}'
+          : 'Profile load nahi hui. Dobara koshish karein.';
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Invalid credentials. Please try again.'),
+          content: Text(reason),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          margin: const EdgeInsets.all(16),
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    } else {
+      // Ghalat password, ya profile mein masla — jo wajah pata ho wo dikhayein.
+      final authState = ref.read(authNotifierProvider);
+      final reason = authState.hasError
+          ? '${authState.error}'
+          : 'Email ya password ghalat hai.';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(reason),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

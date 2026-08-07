@@ -42,34 +42,66 @@ class AuthNotifier extends StateNotifier<AsyncValue<UserEntity?>> {
     await _loadUserProfile(session.user.id);
   }
 
+  /// Business suspend hai ya nahi.
+  ///
+  /// Shak ki soorat mein `false` — yaani andar aane dete hain. Login ko rokna
+  /// sirf tab durust hai jab hum yaqeen se jaanein ke business band hai.
+  Future<bool> _isBusinessSuspended(String? businessId) async {
+    if (businessId == null || businessId.isEmpty) return false;
+
+    try {
+      final row = await _client
+          .from('businesses')
+          .select('is_active')
+          .eq('id', businessId)
+          .maybeSingle();
+
+      return row != null && row['is_active'] == false;
+    } catch (_) {
+      // RLS, network, ya missing column — kuch bhi ho, login band nahi karna.
+      return false;
+    }
+  }
+
   Future<void> _loadUserProfile(String authUid) async {
     try {
+      // Business ka status alag query se aata hai. Pehle ye `businesses(...)`
+      // embed tha — agar embed kisi wajah se fail hota (RLS, missing FK) to
+      // poori profile query hi fail ho jati aur login toot jata. Business
+      // check itna ahem nahi ke login ko le doobe.
       final data = await _client
           .from('users')
-          .select('*, businesses(is_active)')
+          .select()
           .eq('auth_uid', authUid)
           .maybeSingle();
 
       if (data == null) {
-        // Auth session to hai magar profile row nahi mili (adhura signup).
-        state = const AsyncValue.data(null);
+        // Auth session to hai magar `users` mein is auth_uid ki row nahi.
+        state = AsyncValue.error(
+          'Aap ka login to ho gaya magar profile nahi mili. '
+          'Admin se kahein ke aap ka account users table mein jorha jaye.',
+          StackTrace.current,
+        );
         _ref.read(currentUserProvider.notifier).state = null;
         return;
       }
 
       // Band kiya hua user — ya jis ka poora business suspend hai — andar
-      // nahi aa sakta. Pehle `is_active` sirf ek nishan tha jis par kisi
-      // cheez ka amal nahi hota tha.
-      final userActive = data['is_active'] ?? true;
-      final businessActive = data['businesses'] is Map
-          ? ((data['businesses'] as Map)['is_active'] ?? true)
-          : true;
+      // nahi aa sakta.
+      //
+      // Sirf SARIH `false` par rokte hain. Pehle `!= true` tha, jis ka matlab
+      // tha ke null, ghair-mojood column, ya query ka na chalna bhi logout
+      // kar deta — yaani ek ghair-mutawaqqa data shape sab ko app se bahar
+      // kar deti thi.
+      final userBlocked = data['is_active'] == false;
+      final businessBlocked =
+          await _isBusinessSuspended(data['business_id']?.toString());
 
-      if (userActive != true || businessActive != true) {
+      if (userBlocked || businessBlocked) {
         await _client.auth.signOut();
         _ref.read(currentUserProvider.notifier).state = null;
         state = AsyncValue.error(
-          userActive != true
+          userBlocked
               ? 'Aap ka account band kar diya gaya hai. Apne manager se rabta karein.'
               : 'Ye business filhal suspended hai. Support se rabta karein.',
           StackTrace.current,
