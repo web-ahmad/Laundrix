@@ -24,7 +24,10 @@
 --  SECTION 0 — EXTENSIONS
 -- ════════════════════════════════════════════════════════════════════════════
 
-create extension if not exists pgcrypto;
+-- Supabase apni extensions `extensions` schema mein rakhta hai. Agar pgcrypto
+-- pehle se kahin bhi mojood ho to `if not exists` is line ko chhorh deta hai.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -1504,7 +1507,11 @@ create or replace function public.ensure_auth_user(
   p_business_id uuid,
   p_branch_id   uuid default null
 )
-returns uuid language plpgsql security definer set search_path = public, auth as $$
+-- search_path mein `extensions` bhi chahiye: Supabase pgcrypto ko wahan
+-- install karta hai, `public` mein nahi. Is ke baghair crypt()/gen_salt()
+-- nahi milte aur user banta hi nahi.
+returns uuid language plpgsql security definer
+set search_path = public, auth, extensions as $$
 declare
   v_uid uuid;
 begin
