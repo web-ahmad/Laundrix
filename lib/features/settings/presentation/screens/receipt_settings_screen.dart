@@ -38,7 +38,7 @@ class _ReceiptSettingsScreenState extends ConsumerState<ReceiptSettingsScreen> {
               title: const Text('Show Business Logo'),
               subtitle: const Text('Print logo at the top of the receipt'),
               value: _showLogo,
-              activeColor: AppColors.primary,
+              activeThumbColor: AppColors.primary,
               onChanged: (val) => setState(() => _showLogo = val),
             ),
             const SizedBox(height: 16),

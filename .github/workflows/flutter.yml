@@ -1,6 +1,7 @@
 name: Flutter checks
 on:
   push:
+    branches: [main, "oss/**"]
   pull_request:
   workflow_dispatch:
 
@@ -21,7 +22,7 @@ jobs:
           channel: stable
       - run: flutter pub get
       - run: flutter test --reporter expanded
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter analyze
 
   database:
     runs-on: ubuntu-latest
@@ -33,5 +34,12 @@ jobs:
       - name: Check fresh schema in disposable PostgreSQL
         run: |
           sudo systemctl start postgresql
-          cat tool/ci_fixture.sql supabase/COMPLETE_SETUP.sql tool/ci_verify.sql |
+          set -eo pipefail
+          {
+            cat tool/ci_fixture.sql supabase/COMPLETE_SETUP.sql tool/ci_verify.sql
+            sed -n '/^do \$\$/,/^end \$\$;$/p' docs/setup.md |
+              sed 's/REPLACE_WITH_AUTH_USER_UUID/11111111-1111-1111-1111-111111111111/'
+            echo "select 1 / count(*) from public.users where role = 'business_owner';"
+            echo "rollback;"
+          } |
             sudo -u postgres psql -X -q -v ON_ERROR_STOP=1

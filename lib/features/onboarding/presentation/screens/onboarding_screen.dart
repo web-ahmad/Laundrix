@@ -210,7 +210,7 @@ class _OnboardingPageView extends StatelessWidget {
             page.gradientColors[0],
             page.gradientColors[1],
             page.gradientColors[0].withBlue(
-              (page.gradientColors[0].blue + 40).clamp(0, 255),
+              ((page.gradientColors[0].b * 255).round() + 40).clamp(0, 255),
             ),
           ],
           stops: const [0.0, 0.6, 1.0],

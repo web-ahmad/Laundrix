@@ -87,6 +87,7 @@ class _OwnerDashboardScreenState
     
     if (context.mounted) {
       final order = await ref.read(orderListProvider.notifier).findByCode(code);
+      if (!context.mounted) return;
       if (order != null) {
         context.push('/order/${order.id}');
       } else {

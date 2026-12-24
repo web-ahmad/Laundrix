@@ -16,4 +16,5 @@ begin
     raise exception 'Internal account provisioning must be private';
   end if;
 end $$;
-rollback;
+insert into auth.users values ('11111111-1111-1111-1111-111111111111', 'test@example.invalid', now());
+
