@@ -116,12 +116,14 @@ class SuperAdminBusinessesTab extends ConsumerWidget {
                   .from('businesses')
                   .update({'is_active': false})
                   .eq('id', business.id);
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Business suspended')),
               );
               // ignore: unused_result
               ref.refresh(allBusinessesProvider);
             } catch (e) {
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Error suspending: $e')),
               );
@@ -133,12 +135,14 @@ class SuperAdminBusinessesTab extends ConsumerWidget {
                   .from('businesses')
                   .delete()
                   .eq('id', business.id);
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Business deleted')),
               );
               // ignore: unused_result
               ref.refresh(allBusinessesProvider);
             } catch (e) {
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Error deleting: $e')),
               );

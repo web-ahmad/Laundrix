@@ -1,164 +1,54 @@
-# LaundryPro AI — Enterprise Laundry & Dry Cleaning Management System
+# Laundrix
 
-Flutter (mobile-first) SaaS platform for laundromats, with **Supabase** as the
-backend (PostgreSQL + Auth + Storage + Realtime).
+[![Flutter and database checks](https://github.com/web-ahmad/Laundrix/actions/workflows/flutter.yml/badge.svg?branch=main)](https://github.com/web-ahmad/Laundrix/actions/workflows/flutter.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-146b55)](LICENSE)
 
----
+Laundrix is a Flutter app for laundry and dry-cleaning shops. A receptionist can price a basket, record payment and send work to the team. Staff follow orders through washing, ironing and packing. Owners can compare billed sales with payments received.
 
-## Setup
+The app uses Supabase for authentication, PostgreSQL and file storage. The Flutter package is `laundrypro` and some screens still say **LaundryPro AI**.
 
-```bash
+**Development preview.** Use a separate test project with fictional data. The default registration flow uses a shared business ID. Review access policies and test isolation before using customer data or hosting multiple businesses.
+
+## Try it
+
+Use Flutter 3.44.0 with Dart 3.12 and an Android emulator or a connected phone. Run these commands in PowerShell or a terminal.
+
+```sh
+git clone https://github.com/web-ahmad/Laundrix.git
+cd Laundrix
+flutter doctor
 flutter pub get
-flutter run
+flutter test
 ```
 
-### ⚠️ Database migration (ek baar zaroori hai)
+The unit tests run without a Supabase account. For the mobile app, follow the [database and first owner guide](docs/setup.md), then run:
 
-App chalane se pehle Supabase SQL Editor mein ye file paste kar ke run karein:
-
-```
-supabase/migrations/0001_foundation.sql
-supabase/migrations/0002_pos_billing.sql
-supabase/migrations/0003_inventory_finance.sql
-supabase/migrations/0004_workforce_payroll.sql
-supabase/migrations/0005_notifications.sql
-supabase/migrations/0006_multitenant_pricing.sql
-supabase/migrations/0007_admin_create_owner.sql
-supabase/migrations/0008_super_admin_stats.sql
-supabase/migrations/0009_saas_features.sql
-supabase/migrations/0010_align_to_spec.sql
-supabase/migrations/0011_nearby_branches.sql
-supabase/migrations/0012_super_admin_user_control.sql
-supabase/migrations/0013_platform_reports.sql
-supabase/migrations/0014_customer_portal.sql
+```sh
+flutter run --dart-define-from-file=config.local.json
 ```
 
-Ye migration:
-- `businesses` table banati hai (multi-tenancy ki base)
-- `business_id` / `branch_id` ko text (`'biz_1'`) se real UUID foreign keys pe migrate karti hai
-- Order number ke liye DB sequence + trigger lagati hai (duplicate order numbers rokti hai)
-- Missing columns add karti hai (branch GPS, customer default branch, order pickup date etc.)
-- **Row Level Security (RLS) ON karti hai** — is ke baghair app ki publishable key
-  se koi bhi aap ka pura database parh sakta hai
+If you see a setup message, check the two values in the file and rebuild. Hot reload does not replace compile-time settings.
 
-Verify karne ke liye:
+## Walk through an order
 
-```sql
-select tablename, rowsecurity from pg_tables
-where schemaname = 'public' order by tablename;
-```
-Har table pe `rowsecurity = true` hona chahiye.
+1. Sign in as the test owner and check **Services & Pricing**.
+2. Open the point of sale and add sample garments. Compare the subtotal with the configured price list.
+3. Try the seeded coupon `WELCOME10` on an eligible order of Rs. 1,000. The expected discount is Rs. 100 before other adjustments.
+4. Record a partial payment. Compare the order total in sales reporting with the amount actually received in finance.
+5. Use separate test accounts to check the staff and customer views. Confirm a second customer cannot see the first customer's order.
 
----
+This is a manual test plan. [Automated checks](.github/workflows/flutter.yml) cover a smaller set of behaviors.
 
-## Login
+## Find your way around
 
-Auth **real Supabase Auth** hai — koi mock credentials nahi. User `users` table
-mein apni row ke saath hona chahiye, aur us row ka `auth_uid` Supabase Auth user
-se match karna chahiye.
+| Area | Start here | What to look for |
+| --- | --- | --- |
+| Login and roles | [Authentication](lib/features/auth) and [routing](lib/core/router/app_router.dart) | Session restore, role keys and dashboards |
+| Checkout | [POS](lib/features/pos) and [coupons](lib/features/settings/domain/entities/coupon_entity.dart) | Price calculation, limits and tender |
+| Operations | [Inventory](lib/features/inventory) and [workforce](lib/features/workforce) | Stock movements and pay records |
+| Reporting | [Reports](lib/features/reports) and [finance](lib/features/finance) | Sales versus cash receipts |
+| Database | [Fresh setup](supabase/COMPLETE_SETUP.sql) | Tables, policies, functions and sample data |
 
-| Role | `users.role` | Dashboard |
-|---|---|---|
-| Super Admin | `super_admin` | `/super-admin` |
-| Business Owner | `business_owner` | `/owner` |
-| Branch Manager | `branch_manager` | `/manager` |
-| Reception | `reception` | `/reception` |
-| Washer | `washer` | `/washer` |
-| Iron Staff | `iron_staff` | `/iron-staff` |
-| Packing Staff | `packing_staff` | `/packing` |
-| Delivery Rider | `delivery_rider` | `/delivery` |
-| Customer | `customer` | `/customer` |
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)
 
-Business Owner ke sign up karne pe us ka apna `businesses` row bhi ban jata hai.
-Staff owner ke through banta hai (Employees → Add Employee), aur automatically
-owner ke business/branch se attach hota hai.
-
----
-
-## Architecture
-
-Feature-wise Clean Architecture:
-
-```
-lib/
-  core/
-    constants/   app_constants.dart      — app + default tenant IDs
-    router/      app_router.dart         — routes + role-based guards
-    theme/                               — light/dark theme
-  features/<feature>/
-    domain/entities/                     — plain Dart models
-    presentation/providers/              — Riverpod state + Supabase queries
-    presentation/screens/                — UI
-  shared/widgets/                        — LP* reusable components
-supabase/migrations/                     — SQL migrations
-```
-
-### Tenant scoping
-
-Har DB query business/branch se filter honi chahiye. Ye providers use karein
-(`features/auth/presentation/providers/auth_provider.dart`):
-
-| Provider | Kya deta hai |
-|---|---|
-| `currentBusinessIdProvider` | Logged-in user ka business ID |
-| `currentBranchIdProvider` | Logged-in user ka branch ID (null ho sakta hai) |
-| `scopedBranchIdProvider` | Owner/Admin ke liye `null` (saare branches), staff ke liye apna branch |
-
-Naya provider likhte waqt hamesha `.eq('business_id', _businessId)` lagayein —
-RLS second line of defence hai, pehli line query khud honi chahiye.
-
-### App startup
-
-`appStartupProvider` Supabase session restore karta hai. Splash screen is ka
-intezar karti hai — is ke baghair logged-in user bhi login screen pe chala jata hai.
-
----
-
-## Roadmap
-
-| Phase | Kaam | Status |
-|---|---|---|
-| 1 | Foundation — multi-tenancy, session, RLS, route guards | ✅ Done |
-| 2 | POS complete — scanner, tax, coupon, split payment, PDF/thermal invoice | ✅ Done |
-| 3 | Inventory + Finance real data layer | ✅ Done |
-| 4 | Notifications — in-app Realtime, DB triggers, unread badge | 🔄 In Progress |
-| 5 | Workforce & Payroll — salary / piece-rate / vendor | ✅ Done |
-| 6 | Reports & Analytics | ✅ Done |
-| 7 | CRM — complaints, tickets, loyalty, campaigns | ⬜ |
-| 8 | Security — biometric, 2FA, audit logs, offline sync | ⬜ |
-| 9 | AI features | ⬜ |
-| 10 | Branding / white-label | ⬜ |
-
----
-
-## Notes
-
-- Maps: `flutter_map` (OpenStreetMap) — Google Maps par shift karna ho to API key chahiye.
-- Notifications: filhal WhatsApp deep-link (staff manually bhejta hai). Automatic
-  messaging ke liye WhatsApp Business API chahiye.
-- `firebase_core`, `firebase_messaging`, `hive_flutter`, `signature` — pubspec
-  mein hain magar abhi use nahi ho rahe (Phase 4–8 mein wire honge).
-- Billing settings (tax %, membership discounts, coupons): Settings → Billing & Tax.
-- Inventory ka stock kabhi seedha update na karein — hamesha
-  `inventory_transactions` mein row daalein, DB trigger stock khud jama karta hai.
-- Finance ki revenue `order_payments` se aati hai (jo waqai wasool hua), orders ke
-  total se nahi — warna udhaar pe diya order bhi aamdani ban jata.
-- Excel export CSV format mein hai (Excel ise seedha kholta hai, koi extra package nahi chahiye).
-- Piece-rate ki kamai `work_assignments` se banti hai. Rate assignment ke waqt
-  snapshot ho jata hai — baad mein rate list badalne se purani kamai nahi badalti.
-- Payslip 'paid' hote hi DB trigger salary ko expense bana deta hai, warna
-  P&L mein tankhwah nazar hi nahi aati.
-- Outsourced washer bhi `suppliers` table mein hain (`supplier_type = 'service'`),
-  taake material aur service dono vendors ka dues ek hi jagah dikhe.
-- Reports: 8 types (sales, branch, employee, customer, service, payment, tax,
-  inventory). Nayi report add karne ke liye `ReportRepository` mein ek builder
-  likhein jo `ReportResult` de — screen, chart, PDF aur CSV khud kaam karenge.
-- Sales report order banne ki tareekh pe hai (accrual); Finance screen
-  `order_payments` pe hai (cash-basis). Dono jaan bujh kar alag hain.
-- Super Admin ki platform report `get_platform_report()` RPC se aati hai —
-  RLS use dusre business ke orders seedha nahi parhne deti, aur wo theek hai.
-- Customer portal: customer sirf apna data dekhta hai (`can_access_order()`
-  ek hi jagah tay karta hai ke kaun sa order kis ko dikhe).
-- Online order `place_online_order()` RPC se banta hai — qeemat server par
-  ginti jati hai, client se aaya hua total qabool nahi hota.
-- Customer ka data `customers.auth_uid` se milta hai, phone/email match se nahi.
+Third-party packages retain their own licenses. Keep their notices when distributing a build.

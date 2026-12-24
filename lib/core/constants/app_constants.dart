@@ -9,8 +9,9 @@ class AppConstants {
   static const String appTagline = 'Enterprise Laundry Management';
 
   // Supabase
-  static const String supabaseUrl = 'https://yxfvpkgtzkyudehidhow.supabase.co';
-  static const String supabaseAnonKey = 'sb_publishable_lvk6WJeVZoGoMYj3m0sjOQ_uKz9UR2g';
+  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  static const String supabaseAnonKey =
+      String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
   // Default tenant — 0001_foundation.sql migration mein banaye gaye rows.
   // Purana hardcoded 'biz_1' / 'br_1' ab in real UUIDs pe migrate ho chuka hai.

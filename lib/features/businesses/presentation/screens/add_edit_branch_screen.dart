@@ -62,6 +62,7 @@ class _AddEditBranchScreenState extends ConsumerState<AddEditBranchScreen> {
 
     serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Location services are disabled.')),
       );
@@ -80,6 +81,7 @@ class _AddEditBranchScreenState extends ConsumerState<AddEditBranchScreen> {
       return;
     }
 
+    if (!mounted) return;
     setState(() {
       _isLoading = true;
     });
@@ -89,12 +91,14 @@ class _AddEditBranchScreenState extends ConsumerState<AddEditBranchScreen> {
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
       );
       final latLng = LatLng(position.latitude, position.longitude);
+      if (!mounted) return;
       setState(() {
         _selectedLocation = latLng;
         _isLoading = false;
       });
       _mapController.move(latLng, 15);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });

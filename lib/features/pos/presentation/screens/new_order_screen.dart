@@ -791,7 +791,7 @@ class _Step2GarmentsState extends ConsumerState<_Step2Garments> {
                     )),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: _selectedItemId,
+                  initialValue: _selectedItemId,
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: widget.isDark ? AppColors.surfaceDark2 : AppColors.surfaceLight2,
@@ -1438,7 +1438,7 @@ class _Step3DetailsState extends ConsumerState<_Step3Details> {
                 }
 
                 return DropdownButtonFormField<String>(
-                  value: cart.assignedStaffId,
+                  initialValue: cart.assignedStaffId,
                   hint: Text('Select Staff', style: AppTextStyles.bodyMedium),
                   dropdownColor: isDark ? AppColors.surfaceDark2 : AppColors.surfaceLight2,
                   style: AppTextStyles.bodyMedium.copyWith(
@@ -1467,7 +1467,7 @@ class _Step3DetailsState extends ConsumerState<_Step3Details> {
                         value: staff.id,
                         child: Text('${staff.name} (${staff.role.displayName})'),
                       );
-                    }).toList(),
+                    }),
                   ],
                   onChanged: (val) {
                     if (val == null) {

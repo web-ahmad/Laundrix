@@ -1,23 +1,6 @@
--- ============================================================================
---  LaundryPro AI — COMPLETE DATABASE SETUP  (ek hi file)
--- ============================================================================
---
---  Ye file 0001 se 0014 tak ki saari migrations ka FINAL nateeja hai, ek jagah.
---  Alag alag migrations chalane ki zaroorat nahi — sirf ye chala dein.
---
---  ✔ Khali database pe bhi chalti hai
---  ✔ Aap ke mojooda database pe bhi (kuch kharab nahi karti)
---  ✔ Dobara chalane se bhi kuch nahi bigarta (idempotent)
---
---  Aakhir mein ek Super Admin aur ek Business Owner ka account bhi ban jata hai.
---
---  ⚠️  DEFAULT PASSWORDS — pehle login ke baad FAURAN badal dein:
---        Super Admin :  superadmin@laundrypro.com  /  Admin@12345
---        Owner       :  owner@laundrypro.com       /  Owner@12345
---
---  Chalane ka tareeqa:
---    Supabase Dashboard → SQL Editor → New query → poori file paste → Run
--- ============================================================================
+-- Laundrix | Fresh development database only. Read docs/setup.md first.
+-- This script creates sample business data without password-based seed accounts.
+-- Do not run against an existing installation or combine with legacy migrations.
 
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -2177,8 +2160,6 @@ do $$
 declare
   v_business_id uuid := '00000000-0000-0000-0000-000000000001';
   v_branch_id   uuid := '00000000-0000-0000-0000-000000000101';
-  v_admin_uid   uuid;
-  v_owner_uid   uuid;
 begin
   -- ── Business settings ────────────────────────────────────────────────────
   update public.businesses
@@ -2190,17 +2171,6 @@ begin
 
   insert into public.business_settings (business_id)
   values (v_business_id) on conflict (business_id) do nothing;
-
-  -- ── Users ────────────────────────────────────────────────────────────────
-  v_admin_uid := public.ensure_auth_user(
-    'superadmin@laundrypro.com', 'Admin@12345', 'Super Admin',
-    'super_admin', v_business_id, v_branch_id);
-
-  v_owner_uid := public.ensure_auth_user(
-    'owner@laundrypro.com', 'Owner@12345', 'Business Owner',
-    'business_owner', v_business_id, v_branch_id);
-
-  update public.businesses set owner_id = v_owner_uid where id = v_business_id;
 
   -- ── Subscription plans ───────────────────────────────────────────────────
   insert into public.subscription_plans (name, price, billing_cycle, features)
@@ -2322,25 +2292,8 @@ begin
     (v_business_id, 'WELCOME10', 'Pehle order pe 10% off', 'percent', 10, 500, 500)
   on conflict do nothing;
 
-  raise notice 'Seed mukammal. Super Admin: superadmin@laundrypro.com / Admin@12345';
-  raise notice 'Owner: owner@laundrypro.com / Owner@12345 — passwords fauran badlein!';
 end $$;
 
-
--- ════════════════════════════════════════════════════════════════════════════
---  DONE — verify karne ke liye
--- ════════════════════════════════════════════════════════════════════════════
---
---  1. RLS har table pe on hai?
---       select tablename, rowsecurity from pg_tables
---       where schemaname = 'public' order by tablename;
---     -- sab pe true hona chahiye
---
---  2. Users ban gaye?
---       select email, role, is_active from public.users order by role;
---
---  3. Rate list aa gayi?
---       select category, name, price from public.services order by category, name;
---
---  ⚠️ Login karte hi dono passwords badal dein.
--- ============================================================================
+-- Only trusted database-side code should call this internal helper.
+revoke execute on function public.ensure_auth_user(text, text, text, text, uuid, uuid)
+  from public, anon, authenticated;

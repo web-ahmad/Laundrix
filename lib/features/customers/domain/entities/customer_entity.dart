@@ -103,6 +103,7 @@ class CustomerEntity extends Equatable {
     double? outstandingBalance,
     String? referralCode,
     int? totalOrders,
+    DateTime? lastOrderDate,
     DateTime? createdAt,
     String? tempPassword,
   }) {

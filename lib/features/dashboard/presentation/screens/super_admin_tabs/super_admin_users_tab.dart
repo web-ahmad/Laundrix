@@ -260,7 +260,7 @@ class _SuperAdminUsersTabState extends ConsumerState<SuperAdminUsersTab> {
                   .read(platformUsersProvider.notifier)
                   .setActive(user.id, v);
 
-              if (!context.mounted || error == null) return;
+              if (!mounted || error == null) return;
 
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(

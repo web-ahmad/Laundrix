@@ -380,7 +380,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
                           ),
                           Switch(
                             value: _sameAsPhone,
-                            activeColor: const Color(0xFF25D366),
+                            activeThumbColor: const Color(0xFF25D366),
                             onChanged: (v) {
                               setState(() => _sameAsPhone = v);
                               if (v) {

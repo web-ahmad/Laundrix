@@ -77,7 +77,14 @@ class CouponEntity extends Equatable {
 
   /// Discount ki raqam — cap aur order total dono ka khayal rakhte hue.
   double discountFor(double amount) {
-    if (amount <= 0) return 0;
+    if (!amount.isFinite || amount <= 0 || !value.isFinite || value <= 0) {
+      return 0;
+    }
+    if (type == CouponDiscountType.percent &&
+        maxDiscount != null &&
+        !maxDiscount!.isFinite) {
+      return 0;
+    }
 
     double discount;
     if (type == CouponDiscountType.percent) {

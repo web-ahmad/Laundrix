@@ -396,6 +396,7 @@ class _AddVendorSheetState extends ConsumerState<_AddVendorSheet> {
 
                       ref.invalidate(serviceVendorListProvider);
                       ref.invalidate(supplierListProvider);
+                      if (!context.mounted) return;
                       Navigator.of(context).pop();
                     },
             ),
@@ -692,6 +693,7 @@ class _CreateSlipSheetState extends ConsumerState<_CreateSlipSheet> {
                         }
 
                         ref.invalidate(vendorWorkSlipListProvider);
+                        if (!context.mounted) return;
                         Navigator.of(context).pop();
                       },
               ),

@@ -42,7 +42,7 @@ class _WhatsAppSettingsScreenState extends ConsumerState<WhatsAppSettingsScreen>
               title: const Text('Enable Auto Messages'),
               subtitle: const Text('Send WhatsApp messages automatically on order completion'),
               value: _enableAutoMessages,
-              activeColor: AppColors.primary,
+              activeThumbColor: AppColors.primary,
               onChanged: (val) => setState(() => _enableAutoMessages = val),
             ),
             const SizedBox(height: 16),

@@ -19,16 +19,38 @@ Future<void> main() async {
     ),
   );
 
-  // Portrait + Landscape
+  // Portrait orientations
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
 
+  if (AppConstants.supabaseUrl.isEmpty ||
+      AppConstants.supabaseAnonKey.isEmpty ||
+      AppConstants.supabaseAnonKey.startsWith('sb_secret_')) {
+    runApp(const MaterialApp(
+      home: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'Laundrix needs a Supabase URL and a public client key. '
+                'See README.md, then rebuild with '
+                '--dart-define-from-file=config.local.json.',
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    return;
+  }
+
   // Initialize Supabase
   await Supabase.initialize(
     url: AppConstants.supabaseUrl,
-    anonKey: AppConstants.supabaseAnonKey,
+    publishableKey: AppConstants.supabaseAnonKey,
   );
 
   runApp(
