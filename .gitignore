@@ -43,3 +43,13 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local client settings, signing files and environment overrides
+/config.local.json
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+**/key.properties
+/supabase/.temp/

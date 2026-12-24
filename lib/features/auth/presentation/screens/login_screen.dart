@@ -274,39 +274,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                         const SizedBox(height: 8),
 
-                        // Demo credentials hint
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? AppColors.surfaceDark2
-                                : AppColors.surfaceLight2,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: _roleColor.withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(Icons.info_outline_rounded,
-                                  color: _roleColor, size: 16),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Demo: demo@laundrypro.app / demo1234',
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    color: isDark
-                                        ? AppColors.textSecondaryDark
-                                        : AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ).animate().fadeIn(delay: 600.ms),
-
-                        const SizedBox(height: 32),
-
                         LPButton(
                           label: 'Sign In',
                           isLoading: _isLoading,

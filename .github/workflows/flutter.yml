@@ -22,3 +22,16 @@ jobs:
       - run: flutter pub get
       - run: flutter test --reporter expanded
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check fresh schema in disposable PostgreSQL
+        run: |
+          sudo systemctl start postgresql
+          cat tool/ci_fixture.sql supabase/COMPLETE_SETUP.sql tool/ci_verify.sql |
+            sudo -u postgres psql -X -q -v ON_ERROR_STOP=1
